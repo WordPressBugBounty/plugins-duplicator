@@ -53,6 +53,12 @@ class ClientSideKick
     /** @var int TTL in seconds of the probe expected/received markers, buffered beyond the planning budget */
     private const LOOPBACK_MARKER_TTL = self::LOOPBACK_BUDGET + 15;
 
+    /** @var int Interval between the worker calls of the kickoff script on admin pages, in milliseconds */
+    private const CLIENT_CALL_PERIOD_ADMIN_MS = 5000;
+
+    /** @var int Interval between the worker calls of the kickoff script on frontend pages, in milliseconds */
+    private const CLIENT_CALL_PERIOD_FRONTEND_MS = 10000;
+
     /** @var int Pause between probe attempts, and between one scheme and the next, in microseconds */
     private const LOOPBACK_PAUSE_US = 500000;
 
@@ -78,11 +84,25 @@ class ClientSideKick
             return;
         }
 
-        // Only register enqueue hooks if client-side kickoff is enabled for active package
-        if (self::isClientSideKickoffEnabled()) {
-            add_action('wp_enqueue_scripts', [self::class, 'enqueueKickoffScript']);
-            add_action('admin_enqueue_scripts', [self::class, 'enqueueKickoffScript']);
+        // Decided at enqueue time, not here: a Backup created later in this request
+        // (e.g. the manual build confirm) must get the script on the page it renders.
+        add_action('wp_enqueue_scripts', [self::class, 'maybeEnqueueKickoffScript']);
+        add_action('admin_enqueue_scripts', [self::class, 'maybeEnqueueKickoffScript']);
+    }
+
+    /**
+     * Enqueues the kickoff script when the active Backup needs client-side kickoff
+     *
+     * @return void
+     */
+    public static function maybeEnqueueKickoffScript(): void
+    {
+        // Cheap mode check first: server-side sites skip the Backup table query.
+        if (!self::isClientSideKickoffMode() || !self::isClientSideKickoffEnabled(true)) {
+            return;
         }
+
+        self::enqueueKickoffScript();
     }
 
     /**
@@ -525,11 +545,13 @@ class ClientSideKick
     /**
      * Check if client-side kickoff is enabled for the currently active package
      *
+     * @param bool $refresh If true, re-read the active package instead of using the request cache
+     *
      * @return bool True if there's an active package that requires client-side kickoff
      */
-    public static function isClientSideKickoffEnabled(): bool
+    public static function isClientSideKickoffEnabled(bool $refresh = false): bool
     {
-        $package = DupPackage::getNextActive();
+        $package = DupPackage::getNextActive($refresh);
         return $package !== null && $package->isClientSideKickoff();
     }
 
@@ -540,7 +562,9 @@ class ClientSideKick
      */
     public static function enqueueKickoffScript(): void
     {
-        $callPeriodInMs = 10000; // How often client calls into the service
+        // How often the browser calls the worker. Shorter on admin pages, where the user watches the
+        // Backup build; on the frontend every visitor polls, so the load grows with the traffic.
+        $callPeriodInMs = is_admin() ? self::CLIENT_CALL_PERIOD_ADMIN_MS : self::CLIENT_CALL_PERIOD_FRONTEND_MS;
 
         // Client-side kickoff runs in the visitor's browser, which already reached the site through
         // any proxy/SSL terminator. Use WordPress' standard admin-ajax URL so the request matches the
@@ -552,7 +576,7 @@ class ClientSideKick
             'client_call_frequency' => $callPeriodInMs,
         ];
 
-        wp_register_script('dupli-kick', DUPLICATOR_PLUGIN_URL . 'assets/js/dupli-kick.js', ['jquery'], DUPLICATOR_VERSION);
+        wp_register_script('dupli-kick', DUPLICATOR_PLUGIN_URL . 'assets/js/dupli-kick.js', [], DUPLICATOR_VERSION);
         wp_localize_script('dupli-kick', 'dupli_gateway', $gateway);
         DupLog::trace('KICKOFF: Client-side kickoff script enqueued (dupli-kick.js)');
         wp_enqueue_script('dupli-kick');

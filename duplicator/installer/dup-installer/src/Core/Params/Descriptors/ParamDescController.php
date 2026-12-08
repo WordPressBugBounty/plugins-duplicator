@@ -27,6 +27,20 @@ final class ParamDescController implements DescriptorInterface
      */
     public static function init(&$params): void
     {
+        // The installation in progress: when it started, whether it ended, the failed attempts of its current step
+        $params[PrmMng::PARAM_INSTALL_STATE] = new ParamItem(
+            PrmMng::PARAM_INSTALL_STATE,
+            ParamItem::TYPE_ARRAY_MIXED,
+            [
+                'default' => [
+                    'startedAt'    => 0.0,
+                    'ended'        => false,
+                    'failedAction' => '',
+                    'failures'     => 0,
+                ],
+            ]
+        );
+
         $params[PrmMng::PARAM_FINAL_REPORT_DATA] = new ParamItem(
             PrmMng::PARAM_FINAL_REPORT_DATA,
             ParamItem::TYPE_ARRAY_MIXED,

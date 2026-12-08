@@ -33,6 +33,7 @@ use Duplicator\Package\Failure\BuildFailureRemedies;
 use Duplicator\Utils\AsyncSetupActions;
 use Duplicator\Utils\Lock\LockUtil;
 use Duplicator\Utils\ManagedHost\ManagedHostMng;
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
 use Duplicator\Utils\WpUpdatesGuard;
 use Throwable;
 
@@ -41,6 +42,8 @@ final class Runner
     const DEFAULT_MAX_BUILD_TIME_IN_MIN = 270;
     const PACKAGE_STUCK_TIME_IN_SEC     = 375; // 75 x 5;
     const KICKOFF_FALLBACK_CRON_HOOK    = 'duplicator_kickoff_worker_fallback';
+    /** @var string Telemetry action that counts the Runner failures outside the build of a package */
+    const TICK_ACTION = 'runner.tick';
 
     /** @var int Previous tick timestamp, used to detect runner blackouts */
     private static int $prevTickTs = 0;
@@ -95,6 +98,9 @@ final class Runner
                     restore_current_blog();
                 }
             }
+        } catch (Throwable $e) {
+            ActionTracker::fail(self::TICK_ACTION, $e);
+            throw $e;
         } finally {
             LockUtil::unlockProcess();
         }
@@ -238,9 +244,31 @@ final class Runner
     }
 
     /**
-     * Fires the pre-process hooks (schedule processing) unless a WordPress
-     * update is in progress: new builds must not start while the upgrader
-     * swaps files. Due schedules slip to the first tick after the update.
+     * Register a callback on the pre-process hooks of the Runner. Each callback runs on its own:
+     * a failure is reported as a failed runner tick and stops neither the other callbacks nor the tick.
+     *
+     * @param callable $callback Callback without arguments
+     *
+     * @return void
+     */
+    public static function addPreProcessHook(callable $callback): void
+    {
+        add_action('duplicator_runner_pre_process', static function () use ($callback): void {
+            try {
+                $callback();
+            } catch (Throwable $e) {
+                DupLog::traceException($e, 'RUNNER: pre-process hook failed');
+                ActionTracker::fail(self::TICK_ACTION, $e);
+            }
+        });
+    }
+
+    /**
+     * Fires the pre-process hooks unless a WordPress update is in progress:
+     * new builds must not start while the upgrader swaps files. The hooks run
+     * on the first tick after the update.
+     * Hooks added with addPreProcessHook() handle their own failures; a listener
+     * added directly to the action that throws is reported and never stops the tick.
      *
      * @return void
      */
@@ -251,7 +279,12 @@ final class Runner
             return;
         }
 
-        do_action('duplicator_runner_pre_process');
+        try {
+            do_action('duplicator_runner_pre_process');
+        } catch (Throwable $e) {
+            DupLog::traceException($e, 'RUNNER: pre-process hooks failed');
+            ActionTracker::fail(self::TICK_ACTION, $e);
+        }
     }
 
     /**
@@ -580,8 +613,9 @@ final class Runner
             try {
                 self::firePreProcessHooks();
 
-                // Get package again after pre-process hooks as they might have created new packages
-                $package = DupPackage::getNextActive(true);
+                // Get package again after pre-process hooks as they might have created new packages.
+                // A database error fails the tick instead of reading as no Backup to process.
+                $package = DupPackage::getNextActive(true, true);
 
                 if ($package != null) {
                     self::processPackage($package);
@@ -600,6 +634,7 @@ final class Runner
             }
         } catch (Throwable $e) {
             DupLog::traceException($e, 'Worker process() failed');
+            ActionTracker::fail(self::TICK_ACTION, $e);
         } finally {
             LockUtil::unlockProcess();
         }

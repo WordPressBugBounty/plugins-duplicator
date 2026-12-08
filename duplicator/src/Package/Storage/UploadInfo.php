@@ -180,6 +180,20 @@ class UploadInfo
     }
 
     /**
+     * An upload info of a storage already loaded, also one that no longer exists, such as a deleted storage
+     *
+     * @param AbstractStorageEntity $storage Storage
+     *
+     * @return self
+     */
+    public static function forStorage(AbstractStorageEntity $storage): self
+    {
+        $info          = new self($storage->getId(), get_class($storage));
+        $info->storage = $storage;
+        return $info;
+    }
+
+    /**
      * Get storage id
      *
      * @return int

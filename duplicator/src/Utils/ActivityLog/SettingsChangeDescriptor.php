@@ -98,9 +98,9 @@ class SettingsChangeDescriptor
     /**
      * Get descriptive sentence from format and data
      *
-     * @param string                   $format  Format identifier
-     * @param scalar[]                 $data    Data for format placeholders
-     * @param array<int|string, mixed> $options Optional mapping of values to labels
+     * @param string                     $format  Format identifier
+     * @param array<int, scalar|mixed[]> $data    Data for format placeholders (scalars, or old/new arrays for list formats)
+     * @param array<int|string, mixed>   $options Optional mapping of values to labels
      *
      * @return string
      */

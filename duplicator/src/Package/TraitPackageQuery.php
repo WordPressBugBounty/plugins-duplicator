@@ -8,6 +8,9 @@ declare(strict_types=1);
 
 namespace Duplicator\Package;
 
+use Duplicator\Core\Exceptions\DupliException;
+use Duplicator\Utils\Logging\DupLog;
+
 /**
  * Trait TraitPackageQuery
  *
@@ -20,11 +23,14 @@ trait TraitPackageQuery
     /**
      * Get the next active Backup
      *
-     * @param bool $refresh If true, bypass the static cache and re-query the database
+     * @param bool $refresh     If true, bypass the static cache and re-query the database
+     * @param bool $failOnError If true, a database error throws instead of reading as no active Backup
+     *
+     * @throws DupliException With code CODE_BACKUP_QUERY_FAILED on a database error, when $failOnError is true
      *
      * @return ?AbstractPackage
      */
-    public static function getNextActive(bool $refresh = false): ?AbstractPackage
+    public static function getNextActive(bool $refresh = false, bool $failOnError = false): ?AbstractPackage
     {
         static $package = null;
 
@@ -39,7 +45,7 @@ trait TraitPackageQuery
                     'op'     => '<',
                     'status' => AbstractPackage::STATUS_COMPLETE,
                 ]
-            ], 1, 0, '`id` ASC');
+            ], 1, 0, '`id` ASC', 'objs', [], $failOnError);
 
             $package = count($result) > 0 ? $result[0] : false;
         }
@@ -113,6 +119,9 @@ trait TraitPackageQuery
      *                                        Default: false filters out completed orphaned packages (status=100
      *                                        without local/remote storage). In-progress and failed packages
      *                                        are always included regardless of this setting.
+     * @param bool     $failOnError           if true a database error throws, otherwise it is logged and reads as no result
+     *
+     * @throws DupliException With code CODE_BACKUP_QUERY_FAILED on a database error, when $failOnError is true
      *
      * @return self[]|object[]|int[]
      */
@@ -124,7 +133,8 @@ trait TraitPackageQuery
         string $resultType = 'objs',
         array $backupTypes = [],
         bool $includeTemporary = false,
-        bool $includeWithoutStorage = false
+        bool $includeWithoutStorage = false,
+        bool $failOnError = false
     ): array {
         global $wpdb;
         $table = static::getTableName();
@@ -168,6 +178,17 @@ trait TraitPackageQuery
         }
 
         $rows = $wpdb->get_results('SELECT ' . $cols . ' FROM `' . $table . '` ' . $where . $orderByStr . $limitStr . $offsetStr);
+        if ($wpdb->last_error !== '') {
+            // Without this an empty result would read as "no Backup found"
+            DupLog::infoTrace("Backup records query failed.\nDatabase error: " . $wpdb->last_error);
+            if ($failOnError) {
+                throw new DupliException(
+                    "Backup records query failed.\nDatabase error: " . $wpdb->last_error,
+                    DupliException::CODE_BACKUP_QUERY_FAILED,
+                    __('Duplicator could not read the Backup records from the database. Check the database error in the log.', 'duplicator')
+                );
+            }
+        }
         if ($rows != null) {
             switch ($resultType) {
                 case 'ids':
@@ -283,6 +304,7 @@ trait TraitPackageQuery
      *                                                                          fullRow => row with Backup blob,
      *                                                                          objs => DUP_Package objects[]
      * @param string[]                                             $backupTypes backup types to include, is empty all types are included
+     * @param bool                                                 $failOnError if true a database error throws, see dbSelect()
      *
      * @return DupPackage[]|object[]|int[]
      */
@@ -292,9 +314,20 @@ trait TraitPackageQuery
         int $offset = 0,
         string $orderBy = '`id` ASC',
         string $resultType = 'objs',
-        array $backupTypes = []
+        array $backupTypes = [],
+        bool $failOnError = false
     ): array {
-        return static::dbSelect(static::statusContitionsToWhere($conditions), $limit, $offset, $orderBy, $resultType, $backupTypes);
+        return static::dbSelect(
+            static::statusContitionsToWhere($conditions),
+            $limit,
+            $offset,
+            $orderBy,
+            $resultType,
+            $backupTypes,
+            false,
+            false,
+            $failOnError
+        );
     }
 
     /**

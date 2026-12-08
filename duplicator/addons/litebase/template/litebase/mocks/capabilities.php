@@ -34,20 +34,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -63,20 +58,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -92,20 +82,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -121,20 +106,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -150,20 +130,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -179,20 +154,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -208,20 +178,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -237,20 +202,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -266,20 +226,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>
@@ -295,20 +250,15 @@ defined('ABSPATH') || exit;
                         <span class="select2-selection select2-selection--multiple">
                             <ul class="select2-selection__rendered">
                                 <li class="select2-selection__choice">
-                                    <span class="select2-selection__choice__remove" role="presentation">×</span>
-                                    Administrator
-                                </li>
-                                <li class="select2-search select2-search--inline">
-                                    <input
-                                        class="select2-search__field"
-                                        type="search"
-                                        tabindex="-1"
-                                        autocomplete="off"
-                                        readonly
-                                        style="width: 0.75em;"
-                                    >
+                                    <button type="button" class="select2-selection__choice__remove" tabindex="-1">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                    <span class="select2-selection__choice__display">Administrator</span>
                                 </li>
                             </ul>
+                            <span class="select2-search select2-search--inline">
+                                <textarea class="select2-search__field" tabindex="-1" readonly></textarea>
+                            </span>
                         </span>
                     </span>
                 </span>

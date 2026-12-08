@@ -13,9 +13,11 @@ use Duplicator\Core\Controllers\AbstractMenuPageController;
 use Duplicator\Core\Controllers\PageAction;
 use Duplicator\Core\Views\TplMng;
 use Duplicator\Libs\Snap\SnapUtil;
+use Duplicator\Models\ActivityLog\AbstractLogEventEntityChange;
 use Duplicator\Models\Storages\AbstractStorageEntity;
 use Duplicator\Models\Storages\StoragesUtil;
 use Duplicator\Models\Storages\UnknownStorage;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryActions;
 use Exception;
 
 class StoragePageController extends AbstractMenuPageController
@@ -261,6 +263,7 @@ class StoragePageController extends AbstractMenuPageController
             ];
         }
         $message = '';
+        $before  = AbstractLogEventEntityChange::snapshot($storage);
 
         if ($storage->updateFromHttpRequest($message) === false) {
             $error_message = $message;
@@ -268,8 +271,14 @@ class StoragePageController extends AbstractMenuPageController
         } elseif ($storage->save() === false) {
             $error_message = __('Unable to save storage item', 'duplicator');
             DupLog::trace('Storage save failed ID:' . $storage->getId() . ' Type:' . $storage->getStypeName());
+            TelemetryActions::failEntityChange(
+                $storageId == -1 ? AbstractLogEventEntityChange::ACTION_CREATE : AbstractLogEventEntityChange::ACTION_UPDATE,
+                $storage,
+                'Unable to save storage item'
+            );
         } else {
             DupLog::trace('Storage updated successfully ID:' . $storage->getId() . ' Type:' . $storage->getStypeName());
+            AbstractLogEventEntityChange::recordSave($storage, $before);
             self::redirectAfterSave($storage, $message);
         }
 
@@ -291,6 +300,8 @@ class StoragePageController extends AbstractMenuPageController
         $error_message = null;
         $sourceId      = SnapUtil::sanitizeIntInput(SnapUtil::INPUT_REQUEST, 'dupli-source-storage-id', -1);
         $targetId      = SnapUtil::sanitizeIntInput(SnapUtil::INPUT_REQUEST, 'storage_id', -1);
+        $target        = AbstractStorageEntity::getById($targetId);
+        $before        = ($target !== false ? AbstractLogEventEntityChange::snapshot($target) : []);
 
         if (($storage = AbstractStorageEntity::getCopyStorage($sourceId, $targetId)) === false) {
             $error_message = __('Unable to copy storage item', 'duplicator');
@@ -301,7 +312,10 @@ class StoragePageController extends AbstractMenuPageController
         } elseif ($storage->save() === false) {
             $error_message = __('Unable to copy storage item', 'duplicator');
             DupLog::trace('Storage save failed ID:' . $storage->getId() . ' Type:' . $storage->getStypeName());
+            TelemetryActions::failEntityChange(AbstractLogEventEntityChange::ACTION_COPY, $storage, 'Unable to copy storage item');
         } else {
+            $source = AbstractStorageEntity::getById($sourceId);
+            AbstractLogEventEntityChange::recordSave($storage, $before, $source !== false ? $source->getName() : '');
             self::redirectAfterSave($storage, __('Storage Copied Successfully.', 'duplicator'));
         }
 

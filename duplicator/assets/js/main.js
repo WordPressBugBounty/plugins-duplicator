@@ -26,8 +26,7 @@ import "@popperjs/core";
 import "select2";
 import "js-cookie";
 import "jstree";
-import "formstone";
-import "formstone/dist/js/upload.js";
+import "./dupli-file-upload.js";
 import "./duplicator-tooltip.js";
 import "./dynamic-help.js";
 

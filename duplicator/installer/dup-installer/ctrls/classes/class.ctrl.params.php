@@ -16,6 +16,7 @@ use Duplicator\Installer\Core\InstState;
 use Duplicator\Installer\Core\Params\Descriptors\ParamDescDatabase;
 use Duplicator\Installer\Core\Params\Descriptors\ParamDescEngines;
 use Duplicator\Installer\Core\Params\Items\ParamForm;
+use Duplicator\Installer\Core\Params\Items\ParamItem;
 use Duplicator\Installer\Core\Params\PrmMng;
 use Duplicator\Installer\Utils\Log\Log;
 
@@ -64,6 +65,19 @@ final class DUPX_Ctrl_Params
         DUPX_ArchiveConfig::getInstance()->setNewPathsAndUrlParamsByMainNew();
         DUPX_ArchiveConfig::getInstance()->setEnginesDBExcluded();
         DUPX_Custom_Host_Manager::getInstance()->setManagedHostParams();
+        if (
+            $paramsManager->getValue(PrmMng::PARAM_DB_ACTION) === DUPX_DBInstall::DBACTION_EMPTY &&
+            $paramsManager->getInitStatus(PrmMng::PARAM_DB_ACTION) !== ParamItem::STATUS_OVERWRITE &&
+            DUPX_DB::countWpInstallations(
+                (string) $paramsManager->getValue(PrmMng::PARAM_DB_HOST),
+                (string) $paramsManager->getValue(PrmMng::PARAM_DB_USER),
+                (string) $paramsManager->getValue(PrmMng::PARAM_DB_PASS),
+                (string) $paramsManager->getValue(PrmMng::PARAM_DB_NAME)
+            ) > 1
+        ) {
+            Log::info('OTHER WORDPRESS INSTALLATIONS IN THE DATABASE: SET DB ACTION TO REMOVE ONLY TABLES');
+            $paramsManager->setValue(PrmMng::PARAM_DB_ACTION, DUPX_DBInstall::DBACTION_REMOVE_ONLY_TABLES);
+        }
 
         $paramsManager->save();
         return self::$paramsValidated;

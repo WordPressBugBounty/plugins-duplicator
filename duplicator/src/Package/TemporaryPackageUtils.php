@@ -115,28 +115,31 @@ class TemporaryPackageUtils
     /**
      * Returns the stored temporary package, or null if none exists.
      *
+     * @throws DupliException With code CODE_BACKUP_QUERY_FAILED on a database error: a failed
+     *                        lookup must not read as "no temporary package"
+     *
      * @return ?DupPackage
      */
     public static function findTemporaryPackage(): ?DupPackage
     {
         $where = 'FIND_IN_SET(\'' . AbstractPackage::FLAG_TEMPORARY . '\', `flags`)';
-        $ids   = DupPackage::dbSelect(
+        // One query reads the whole row, so the fail-on-error policy covers the full lookup
+        $packages = DupPackage::dbSelect(
             $where,
             1,
             0,
             '',
-            'ids',
+            'objs',
             [
                 DupPackage::getType(),
             ],
+            true,
+            false,
             true
         );
 
-        if (count($ids) == 1 && ($package = DupPackage::getById($ids[0])) !== false) {
-            return $package;
-        }
-
-        return null;
+        $package = $packages[0] ?? null;
+        return $package instanceof DupPackage ? $package : null;
     }
 
     /**

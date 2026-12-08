@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Duplicator\Package;
 
+use Duplicator\Models\ActivityLog\LogEventBackupCancel;
 use Duplicator\Utils\ExpireOptions;
 
 /**
@@ -26,9 +27,11 @@ trait TraitPackageCancellation
      * Marks the current package as pending cancellation by adding its ID
      * to the pending cancellations transient.
      *
+     * @param bool $logRequest Log the request in the activity log as the current user's, for user-requested cancels
+     *
      * @return void
      */
-    public function setForCancel(): void
+    public function setForCancel(bool $logRequest = false): void
     {
         $pending_cancellations = static::getPendingCancellations();
         if (!in_array($this->ID, $pending_cancellations)) {
@@ -38,6 +41,9 @@ trait TraitPackageCancellation
                 $pending_cancellations,
                 DUPLICATOR_PENDING_CANCELLATION_TIMEOUT
             );
+            if ($logRequest) {
+                LogEventBackupCancel::record($this);
+            }
         }
     }
 

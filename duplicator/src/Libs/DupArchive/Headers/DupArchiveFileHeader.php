@@ -11,7 +11,7 @@ use Exception;
  */
 class DupArchiveFileHeader extends AbstractDupArchiveHeader
 {
-    const MAX_SIZE_FOR_HASHING = 100 * MB_IN_BYTES;
+    const MAX_SIZE_FOR_HASHING = 100 * 1024 * 1024;
 
     /** @var int<0, max> */
     public $fileSize = 0;

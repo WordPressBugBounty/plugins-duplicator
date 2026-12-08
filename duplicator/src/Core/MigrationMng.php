@@ -2,6 +2,8 @@
 
 namespace Duplicator\Core;
 
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
+use Duplicator\Core\Exceptions\DupliException;
 use Duplicator\Models\GlobalEntity;
 use Duplicator\Core\Controllers\ControllersManager;
 use Duplicator\Controllers\ToolsPageController;
@@ -18,7 +20,8 @@ use Duplicator\Package\AbstractPackageDeployer;
 use Duplicator\Package\PackageUtils;
 use Duplicator\Utils\CachesPurge\CachesPurge;
 use Duplicator\Utils\Email\EmailSummary;
-use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryState;
+use Duplicator\Utils\UsageStatistics\StatsBootstrap;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryEntity;
 use Duplicator\Core\UniqueId;
 use Duplicator\Views\AdminNotices;
 use Exception;
@@ -125,6 +128,20 @@ class MigrationMng
      * @return array{files:array<string,bool>,purge:string[]} Removal result of each file, cache purge messages
      */
     public static function removeInstallerFiles(): array
+    {
+        return ActionTracker::runChecked(
+            'tools.remove_installer_files',
+            fn(): array => self::runRemoveInstallerFiles(),
+            fn(array $removal): ?DupliException => in_array(false, $removal['files'], true) ? new DupliException('Unable to remove installer files') : null
+        );
+    }
+
+    /**
+     * Remove the installer files and purge the caches
+     *
+     * @return array{files:array<string,bool>,purge:string[]} Removal result of each file, cache purge messages
+     */
+    private static function runRemoveInstallerFiles(): array
     {
         $files = self::cleanMigrationFiles();
         $purge = self::purgeCaches();
@@ -302,7 +319,7 @@ class MigrationMng
     }
 
     /**
-     * Clean after install
+     * Record the installation in the telemetry state and send the snapshot of the installed site at once
      *
      * @param MigrateData $migrationData migration data
      *
@@ -310,7 +327,8 @@ class MigrationMng
      */
     public static function usageStatistics(MigrateData $migrationData): void
     {
-        TelemetryState::getInstance()->updateFromMigrateData($migrationData);
+        TelemetryEntity::getInstance()->updateFromMigrateData($migrationData);
+        StatsBootstrap::sendSnapshotAtShutdown();
     }
 
     /**

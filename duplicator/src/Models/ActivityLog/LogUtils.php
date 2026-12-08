@@ -24,13 +24,27 @@ final class LogUtils
     {
         self::registerLogType(LogEventBackupCreate::getType(), LogEventBackupCreate::class);
         self::registerLogType(LogEventBackupDelete::getType(), LogEventBackupDelete::class);
+        self::registerLogType(LogEventBackupCancel::getType(), LogEventBackupCancel::class);
         self::registerLogType(LogEventWebsitesScan::getType(), LogEventWebsitesScan::class);
         self::registerLogType(LogEventSettingsChange::getType(), LogEventSettingsChange::class);
         self::registerLogType(LogEventOrphanCleanup::getType(), LogEventOrphanCleanup::class);
         self::registerLogType(LogEventStorageDelete::getType(), LogEventStorageDelete::class);
         self::registerLogType(LogEventLoopbackFailure::getType(), LogEventLoopbackFailure::class);
+        self::registerLogType(LogEventStorageChange::getType(), LogEventStorageChange::class);
+        self::registerLogType(LogEventStorageStatus::getType(), LogEventStorageStatus::class);
 
         do_action('duplicator_register_activity_log_types');
+    }
+
+    /**
+     * Get the registered log types, without their labels.
+     * Safe before init: it translates nothing.
+     *
+     * @return string[]
+     */
+    public static function getRegisteredLogTypes(): array
+    {
+        return array_keys(self::$registeredLogTypes);
     }
 
     /**

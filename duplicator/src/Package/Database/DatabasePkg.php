@@ -332,9 +332,15 @@ class DatabasePkg
         $tblCaseFound               = false;
         $ms_tables_to_filter        = $this->Package->Multisite->getTablesToFilter();
         $this->info->tablesList     = [];
+        $scannedNames               = [];
         //Only return what we really need
         foreach ($tables as $table) {
             $name = WpDbUtils::updateCaseSensitivePrefix($table["name"]);
+            // A case-insensitive server can list one table under names that differ only by case: count it once
+            if (isset($scannedNames[$name])) {
+                continue;
+            }
+            $scannedNames[$name] = true;
 
             $tblBaseCount++;
             if (BuildComponents::isDBExcluded($this->Package->components)) {
@@ -621,8 +627,9 @@ class DatabasePkg
         $query = $wpdb->prepare("SET session wait_timeout = %d", DUPLICATOR_DB_MAX_TIME);
         $wpdb->query($query);
 
-        $tables          = $this->getIncludedTables();
-        $tablesToProcess = array_map([WpDbUtils::class, 'updateCaseSensitivePrefix'], $tables);
+        $tables = $this->getIncludedTables();
+        // A case-insensitive server can list one table under names that differ only by case: the prefix mapping makes them equal
+        $tablesToProcess = array_values(array_unique(array_map([WpDbUtils::class, 'updateCaseSensitivePrefix'], $tables)));
 
         // The users tables are restored first: the installer runs the data files in this order
         $tablesOnTop = [
@@ -1118,24 +1125,24 @@ class DatabasePkg
         DupLog::infoTrace("MYSQLDUMP SKIPPED TABLES (" . count($excluded) . "): \n\t" . implode("\n\t", $excluded));
 
         if ($usersTablesIncluded['user']) {
-            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userTable, [], $optionFlagsToIgnore);
-            $this->mysqlDumpEvaluateResult($mysqlResult);
+            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userTable, [], $optionFlagsToIgnore, $errorOutput);
+            $this->mysqlDumpEvaluateResult($mysqlResult, $errorOutput);
             $excluded[] = $userTable;
         }
         if ($usersTablesIncluded['usermeta']) {
-            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userMetaTable, [], $optionFlagsToIgnore);
-            $this->mysqlDumpEvaluateResult($mysqlResult);
+            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userMetaTable, [], $optionFlagsToIgnore, $errorOutput);
+            $this->mysqlDumpEvaluateResult($mysqlResult, $errorOutput);
             $excluded[] = $userMetaTable;
         }
 
         $extraFlags[] = '--routines'; //include procs and funcs
-        $mysqlResult  = $this->mysqlDumpWriteCmd($exePath, $extraFlags, '', $excluded);
+        $mysqlResult  = $this->mysqlDumpWriteCmd($exePath, $extraFlags, '', $excluded, [], $errorOutput);
 
         $storePath = $this->getStorePath();
         if (file_put_contents($storePath, AbstractDumpEngine::TABLE_CREATION_END_MARKER . "\n", FILE_APPEND) === false) {
             throw self::buildWriteException("CREATE markers", $storePath);
         }
-        $this->mysqlDumpEvaluateResult($mysqlResult);
+        $this->mysqlDumpEvaluateResult($mysqlResult, $errorOutput);
     }
 
     /**
@@ -1165,18 +1172,18 @@ class DatabasePkg
         $usersTablesIncluded = $this->isUsersTablesIncluded();
 
         if ($usersTablesIncluded['user']) {
-            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userTable, [], $optionFlagsToIgnore);
-            $this->mysqlDumpEvaluateResult($mysqlResult);
+            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userTable, [], $optionFlagsToIgnore, $errorOutput);
+            $this->mysqlDumpEvaluateResult($mysqlResult, $errorOutput);
             $excluded[] = $userTable;
         }
         if ($usersTablesIncluded['usermeta']) {
-            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userMetaTable, [], $optionFlagsToIgnore);
-            $this->mysqlDumpEvaluateResult($mysqlResult);
+            $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, $userMetaTable, [], $optionFlagsToIgnore, $errorOutput);
+            $this->mysqlDumpEvaluateResult($mysqlResult, $errorOutput);
             $excluded[] = $userMetaTable;
         }
 
-        $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, '', $excluded, $optionFlagsToIgnore);
-        $this->mysqlDumpEvaluateResult($mysqlResult);
+        $mysqlResult = $this->mysqlDumpWriteCmd($exePath, $extraFlags, '', $excluded, $optionFlagsToIgnore, $errorOutput);
+        $this->mysqlDumpEvaluateResult($mysqlResult, $errorOutput);
     }
 
     /**
@@ -1201,13 +1208,19 @@ class DatabasePkg
     /**
      * Run a mysqldump command and append its output to the SQL file
      *
+     * The error output of the command never reaches the SQL file: it is written to a
+     * temporary file, logged in the Backup log and returned in $errorOutput.
+     *
      * @param string   $exePath           The path to the mysqldump executable
      * @param string[] $extraFlags        extra mysqldump flags
      * @param string   $onlyTable         if set dump only this table
      * @param string[] $ignoreTables      tables to skip
      * @param string[] $ignoreOptionFlags command option flags not to be added
+     * @param ?string  $errorOutput       Set to the last lines of the error output of the command, empty when it printed none
      *
-     * @return int The exit status of mysqldump
+     * @param-out string $errorOutput
+     *
+     * @return int The result of the mysqldump command, as returned by Shell::runCommandStream()
      *
      * @throws DupliException When the option file or the SQL file cannot be written
      */
@@ -1216,8 +1229,10 @@ class DatabasePkg
         array $extraFlags,
         string $onlyTable = '',
         array $ignoreTables = [],
-        array $ignoreOptionFlags = []
+        array $ignoreOptionFlags = [],
+        ?string &$errorOutput = null
     ): int {
+        $errorOutput = '';
         DupLog::trace('WRITING CREATES/INSERTS VIA STREAM');
 
         $tableRenameMap      = $this->buildTableRenameMap();
@@ -1226,15 +1241,13 @@ class DatabasePkg
 
         $optionFile = count($ignoreTables) > 0 ? $this->writeIgnoreTablesOptionFile($ignoreTables) : '';
         try {
-            $fileHandle       = $this->openSqlFile();
-            $writeError       = null;
-            $hasSeenFirstLine = false;
+            $fileHandle = $this->openSqlFile();
+            $writeError = null;
 
             $exitCode = Shell::runCommandStream(
                 $this->getMysqlDumpCmd($exePath, $extraFlags, $onlyTable, $optionFile, $ignoreOptionFlags),
                 function (string $line) use (
                     $fileHandle,
-                    &$hasSeenFirstLine,
                     &$writeError,
                     $shouldRewriteTables,
                     $tableRenameMap,
@@ -1243,7 +1256,6 @@ class DatabasePkg
                     $this->processLine(
                         $line,
                         $fileHandle,
-                        $hasSeenFirstLine,
                         $writeError,
                         $shouldRewriteTables,
                         $tableRenameMap,
@@ -1258,10 +1270,45 @@ class DatabasePkg
             }
             return (int) $exitCode;
         } finally {
+            $errorOutput = $this->collectMysqlDumpErrorOutput();
             if ($optionFile !== '') {
                 SnapIO::unlink($optionFile);
             }
         }
+    }
+
+    /**
+     * Path of the temporary file the error output of a mysqldump command is written to
+     *
+     * @return string
+     */
+    private function getMysqlDumpErrorFilePath(): string
+    {
+        return SnapIO::safePath("{$this->Package->StorePath}/{$this->Package->getNameHash()}_mysqldump_error.log");
+    }
+
+    /**
+     * Read the error output of the last mysqldump command, log it in the Backup log and delete its file
+     *
+     * Warnings are only logged: the exit code of the command decides whether the export failed.
+     *
+     * @return string The last lines of the error output, empty when there is none
+     */
+    private function collectMysqlDumpErrorOutput(): string
+    {
+        $path  = $this->getMysqlDumpErrorFilePath();
+        $lines = SnapIO::getLastLinesOfFile(
+            $path,
+            DUPLICATOR_DB_MYSQLDUMP_ERROR_CONTAINING_LINE_COUNT,
+            DUPLICATOR_DB_MYSQLDUMP_ERROR_CHARS_IN_LINE_COUNT
+        );
+        SnapIO::unlink($path);
+
+        $errorOutput = $lines === false ? '' : trim(implode("\n", $lines));
+        if ($errorOutput !== '') {
+            DupLog::infoTrace("MYSQLDUMP ERROR OUTPUT:\n" . $errorOutput);
+        }
+        return $errorOutput;
     }
 
     /**
@@ -1353,7 +1400,6 @@ class DatabasePkg
      *
      * @param string                                     $line                The line to process
      * @param resource                                   $fileHandle          The file handle to write to
-     * @param bool                                       $hasSeenFirstLine    Whether the first line has been seen
      * @param ?string                                    $writeError          Reason of the first failed write, null while none failed
      * @param bool                                       $shouldRewriteTables Whether to rewrite table names
      * @param array<string,string>                       $tableRenameMap      Map of original table names to case-sensitive versions
@@ -1364,7 +1410,6 @@ class DatabasePkg
     private function processLine(
         string $line,
         $fileHandle,
-        bool &$hasSeenFirstLine,
         ?string &$writeError,
         bool $shouldRewriteTables,
         array $tableRenameMap,
@@ -1373,14 +1418,6 @@ class DatabasePkg
         // The dump is already incomplete: the rest of the stream is drained without writing
         if ($writeError !== null) {
             return;
-        }
-
-        // Skip initial warnings on the very first line
-        if (! $hasSeenFirstLine) {
-            $hasSeenFirstLine = true;
-            if ($this->isWarningLine($line)) {
-                return;
-            }
         }
 
         // Optionally rename tables
@@ -1401,19 +1438,6 @@ class DatabasePkg
             $error      = error_get_last();
             $writeError = $error !== null ? $error['message'] : 'short write: ' . (int) $written . ' of ' . strlen($line) . ' bytes';
         }
-    }
-
-    /**
-     * Detect and skip first-line warnings
-     *
-     * @param string $line The line to check
-     *
-     * @return bool True if the line is a warning, false otherwise
-     */
-    private function isWarningLine(string $line): bool
-    {
-        return stripos($line, 'Using a password on the command line interface can be insecure') !== false
-            || stripos($line, 'WARNING: Forcing protocol to') !== false;
     }
 
     /**
@@ -1451,39 +1475,39 @@ class DatabasePkg
     /**
      * Validate the mysqldump exit code, throwing on failure.
      *
-     * mysqldump return codes: 0 success, 1 warning, 2 exception (-1 shell error).
-     *
-     * @param int $mysqlResult The result of the mysql dump
+     * @param int    $mysqlResult The result of the mysql dump, as returned by Shell::runCommandStream()
+     * @param string $errorOutput The error output of the command
      *
      * @return void
      *
-     * @throws DupliException When the dump returned a non-zero exit code
+     * @throws DupliException When the command did not start, its exit status is unknown or not zero
      */
-    private function mysqlDumpEvaluateResult(int $mysqlResult): void
+    private function mysqlDumpEvaluateResult(int $mysqlResult, string $errorOutput): void
     {
         switch ($mysqlResult) {
             case 0:
                 DupLog::trace("Operation was successful");
                 return;
-            case -1:
+            case Shell::STREAM_NOT_STARTED:
                 throw new DupliException(
                     'Shell mysqldump command could not be executed (exit code -1).',
                     DupliException::CODE_MYSQLDUMP_UNAVAILABLE,
                     __('mysqldump is not available on this server. Switch the SQL engine to PHP.', 'duplicator')
                 );
-            default:
-                $lastLines = implode(
-                    "\n",
-                    SnapIO::getLastLinesOfFile(
-                        $this->getStorePath(),
-                        DUPLICATOR_DB_MYSQLDUMP_ERROR_CONTAINING_LINE_COUNT,
-                        DUPLICATOR_DB_MYSQLDUMP_ERROR_CHARS_IN_LINE_COUNT
+            case Shell::STREAM_EXIT_STATUS_UNKNOWN:
+                throw new DupliException(
+                    'Shell mysqldump command ran but its exit status could not be read.',
+                    DupliException::CODE_MYSQLDUMP_FAILED,
+                    __(
+                        'The mysqldump database export ran, but the server did not report whether it completed. Try switching the SQL engine to PHP.',
+                        'duplicator'
                     )
                 );
-                DupLog::error(__('Shell mysql dump failed. Last lines of dump file below.', 'duplicator'), $lastLines);
+            default:
+                DupLog::error(__('Shell mysql dump failed. Error output of mysqldump below.', 'duplicator'), $errorOutput);
 
                 $serverError = '';
-                if (preg_match('/(?:mysqldump: Error|Got error:) (\d+)/', $lastLines, $matches) === 1) {
+                if (preg_match('/(?:mysqldump: Error|Got error:) (\d+)/', $errorOutput, $matches) === 1) {
                     $serverError = ", server error {$matches[1]} (" . SnapString::spellDigits((int) $matches[1]) . ")";
                 }
 
@@ -1593,7 +1617,8 @@ class DatabasePkg
             $cmd .= ' ' . escapeshellarg($onlyTalbe);
         }
 
-        return $cmd . ' 2>&1';
+        // The error output must never reach the dump: it is read from its own file after the command
+        return $cmd . ' 2>' . escapeshellarg($this->getMysqlDumpErrorFilePath());
     }
 
     /**

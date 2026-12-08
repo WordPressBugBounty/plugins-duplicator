@@ -89,13 +89,15 @@ class InstallerDescriptors
             self::TYPE_DB_DUMP_GZ            => self::DB_DUMPS_FOLDER . '/' . $this->date . '-dump.sql.gz',
             self::TYPE_INST_CHUNK_DATA       => 'installer-chunk-data.json',
             self::TYPE_INST_NOTICES          => 'installer-notices.json',
-            self::TYPE_INST_DB_DATA          => 'installer-db-data.json',
+            // A protected file, because it holds the database and cPanel passwords
+            self::TYPE_INST_DB_DATA          => 'installer-db-data.php',
             self::TYPE_INST_DB_SEEK_TELL_LOG => 'installer-db-seek-tell-log.txt',
             self::TYPE_INST_EXTRACTION_DATA  => 'installer-extraction.json',
             self::TYPE_INST_DB_GUNZIP_DATA   => 'installer-db-gunzip.json',
             self::TYPE_INST_S3_DATA          => 'installer-s3data.json',
             self::TYPE_INST_PHP_ERROR_LOG    => 'php_error.log',
-            self::TYPE_PARAMS                => 'params.json',
+            // A protected file, because it holds the database password
+            self::TYPE_PARAMS                => 'params.php',
         ];
     }
 

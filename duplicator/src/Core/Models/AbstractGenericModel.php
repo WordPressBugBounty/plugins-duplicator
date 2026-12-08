@@ -90,6 +90,8 @@ abstract class AbstractGenericModel
     protected function beforeInsert(): void
     {
         $this->created = gmdate("Y-m-d H:i:s");
+        // updated_at is a NOT NULL TIMESTAMP: an empty value is rejected when the session sql_mode is strict
+        $this->updated = $this->created;
         $this->version = DUPLICATOR_VERSION;
     }
 

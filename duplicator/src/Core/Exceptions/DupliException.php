@@ -30,6 +30,10 @@ class DupliException extends Exception
     const CODE_MAX_BUILD_TIME      = 1;
     const CODE_STUCK               = 2;
     const CODE_LOCK_ACQUIRE_FAILED = 3;
+    /** @var int The request is not valid, such as a missing field or an item that does not exist: not a failure of the plugin */
+    const CODE_INVALID_REQUEST = 4;
+    /** @var int A query on the Backup records failed with a database error: the result is unknown, not empty */
+    const CODE_BACKUP_QUERY_FAILED = 5;
 
     const CODE_SCAN_READ_FAILED       = 100;
     const CODE_SCAN_INVALID_REPORT    = 101;
@@ -101,11 +105,23 @@ class DupliException extends Exception
 
     const CODE_AUTOTUNE_SESSION_SAVE_FAILED = 200;
     const CODE_AUTOTUNE_CONFLICT            = 201;
+    const CODE_AUTOTUNE_UNAVAILABLE         = 202;
 
     const CODE_STORAGE_RETRY_LIMIT      = 210;
     const CODE_STORAGE_FINALIZE_FAILED  = 211;
     const CODE_STORAGE_TRANSFER_FAILED  = 212;
     const CODE_STORAGE_TRANSFER_ABORTED = 213;
+
+    // Classes of storage transfer failures, shared by every storage provider
+    const CODE_STORAGE_AUTH         = 214;
+    const CODE_STORAGE_NOT_FOUND    = 215;
+    const CODE_STORAGE_QUOTA        = 216;
+    const CODE_STORAGE_NETWORK      = 217;
+    const CODE_STORAGE_RATE_LIMIT   = 218;
+    const CODE_STORAGE_REMOTE_ERROR = 219;
+    const CODE_STORAGE_LOCAL_IO     = 220;
+    const CODE_STORAGE_URL_EXPIRED  = 221;
+    const CODE_STORAGE_UNSUPPORTED  = 222;
 
     /** @var int[] Core codes for expected, recognized conditions classified as handled severity */
     private const HANDLED_CODES = [
@@ -115,6 +131,12 @@ class DupliException extends Exception
         self::CODE_ZIP_NOT_AVAILABLE,
         self::CODE_SCAN_SOURCE_UNREADABLE,
         self::CODE_STORAGE_INVALID,
+        self::CODE_STORAGE_AUTH,
+        self::CODE_STORAGE_NOT_FOUND,
+        self::CODE_STORAGE_QUOTA,
+        self::CODE_STORAGE_NETWORK,
+        self::CODE_STORAGE_RATE_LIMIT,
+        self::CODE_STORAGE_REMOTE_ERROR,
     ];
 
     /**
@@ -168,16 +190,22 @@ class DupliException extends Exception
      * first message line (the telemetry fingerprint). Call it right after the failed operation.
      * Keep install-specific values such as paths on the detail lines after a newline.
      * When the reason reports exhausted disk space or quota, or the maximum file size, the
-     * canonical diskFull() or fileTooLarge() failure is returned, chaining the enriched one.
+     * canonical diskFull() or fileTooLarge() failure is returned, chaining the enriched one,
+     * unless the reason is the reply of a remote server.
      *
-     * @param string $message     Raw English text for log/telemetry hash, never localized
-     * @param int    $code        One of the CODE_* constants
-     * @param string $userMessage Optional translated/formatted message for the end user
+     * @param string $message      Raw English text for log/telemetry hash, never localized
+     * @param int    $code         One of the CODE_* constants
+     * @param string $userMessage  Optional translated/formatted message for the end user
+     * @param bool   $remoteReason True when the reason is the reply of a remote server, not a failure of this site
      *
      * @return self
      */
-    public static function fromLastError(string $message, int $code = self::CODE_ERROR, string $userMessage = ''): self
-    {
+    public static function fromLastError(
+        string $message,
+        int $code = self::CODE_ERROR,
+        string $userMessage = '',
+        bool $remoteReason = false
+    ): self {
         $error  = error_get_last();
         $reason = $error === null ? '' : $error['message'];
         error_clear_last();
@@ -194,7 +222,7 @@ class DupliException extends Exception
         $exception = new self($message, $code, $userMessage);
         $exception->useFactoryCallerOrigin(__FILE__);
 
-        return self::classifyByReason($exception, $reason);
+        return $remoteReason ? $exception : self::classifyByReason($exception, $reason);
     }
 
     /**
@@ -240,25 +268,88 @@ class DupliException extends Exception
 
     /**
      * Normalize any throwable into a DupliException. A DupliException is
-     * returned as-is; anything else is wrapped with CODE_ERROR, keeping the
+     * returned as-is; anything else is wrapped with the given code, keeping the
      * original as previous and inheriting its file and line so the failure
      * location is preserved.
      *
-     * @param Throwable $exception The failure cause
+     * A failure raised inside third-party code, such as an SDK, says nothing about which of our
+     * operations failed: with $callerOrigin the location becomes the nearest call made from outside
+     * third-party code.
+     *
+     * @param Throwable $exception    The failure cause
+     * @param int       $code         Code given to a failure that is not a DupliException
+     * @param string    $userMessage  Translated message given to a failure that is not a DupliException
+     * @param bool      $callerOrigin Locate a failure raised in third-party code at the call that reached it
+     * @param ?string   $message      Message given to a failure that is not a DupliException, null to keep its own
      *
      * @return self
      */
-    public static function fromThrowable(Throwable $exception): self
-    {
+    public static function fromThrowable(
+        Throwable $exception,
+        int $code = self::CODE_ERROR,
+        string $userMessage = '',
+        bool $callerOrigin = false,
+        ?string $message = null
+    ): self {
         if ($exception instanceof self) {
             return $exception;
         }
 
-        $wrapped       = new self($exception->getMessage(), self::CODE_ERROR, '', $exception);
+        $wrapped       = new self($message ?? $exception->getMessage(), $code, $userMessage, $exception);
         $wrapped->file = $exception->getFile();
         $wrapped->line = $exception->getLine();
 
+        if ($callerOrigin && self::isThirdPartyFile($wrapped->file)) {
+            foreach ($exception->getTrace() as $frame) {
+                if (
+                    isset($frame['file'], $frame['line']) &&
+                    is_string($frame['file']) &&
+                    is_int($frame['line']) &&
+                    !self::isThirdPartyFile($frame['file'])
+                ) {
+                    $wrapped->file = $frame['file'];
+                    $wrapped->line = $frame['line'];
+                    break;
+                }
+            }
+        }
+
         return $wrapped;
+    }
+
+    /**
+     * Give the failure the message for the user it was raised without, and optionally replace its
+     * raw message with a cleaned one. A user message it already has is kept.
+     *
+     * @param string  $userMessage Translated/formatted message for the end user
+     * @param ?string $message     Raw English text that replaces the current one, null to keep it
+     *
+     * @return $this
+     */
+    public function complete(string $userMessage, ?string $message = null): self
+    {
+        if ($this->userMessage === '') {
+            $this->userMessage = $userMessage;
+        }
+        if ($message !== null) {
+            $this->message = $message;
+        }
+
+        return $this;
+    }
+
+    /**
+     * True for a file of a bundled third-party library.
+     *
+     * @param string $file File path
+     *
+     * @return bool
+     */
+    private static function isThirdPartyFile(string $file): bool
+    {
+        $file = str_replace('\\', '/', $file);
+
+        return strpos($file, '/vendor/') !== false || strpos($file, '/vendor-prefixed/') !== false;
     }
 
     /**

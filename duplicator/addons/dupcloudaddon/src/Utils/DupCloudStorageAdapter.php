@@ -2,15 +2,15 @@
 
 namespace Duplicator\Addons\DupCloudAddon\Utils;
 
-use Duplicator\Addons\DupCloudAddon\Exceptions\PresignedUrlExpiredException;
 use Duplicator\Addons\DupCloudAddon\Utils\DupCloudClient;
-use Duplicator\Core\Exceptions\StorageTransferAbortException;
+use Duplicator\Core\Exceptions\DupliException;
 use Duplicator\Models\Storages\StoragePathInfo;
 use Duplicator\Utils\Logging\DupLog;
 use Duplicator\Libs\Snap\SnapIO;
 use Duplicator\Models\Storages\AbstractStorageAdapter;
 use Duplicator\Package\Create\PackInstaller;
 use Exception;
+use Throwable;
 
 /**
  * Storage adapter to connect with Duplicator Cloud
@@ -299,9 +299,9 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
      *
      * @param string $path The path to file.
      *
-     * @return bool The content of file or false on failure.
+     * @return false Duplicator Cloud does not read the content of a file.
      */
-    public function getFileContent(string $path): bool
+    protected function realGetFileContent(string $path): bool
     {
         return false;
     }
@@ -364,30 +364,25 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
      *
      * @return string[] The list of files and directories, empty array if path is invalid.
      */
-    public function scanDir(string $path, bool $files = true, bool $folders = true): array
+    protected function realScanDir(string $path, bool $files = true, bool $folders = true): array
     {
-        try {
-            if (!DupCloudClient::isRootDir($path)) {
-                DupLog::trace('Duplicator Cloud storage only supports scanning root directory, path provided: ' . $path);
-                return [];
-            }
-
-            if (!$files) {
-                DupLog::trace('Duplicator Cloud storage only contains files not directories.');
-                return [];
-            }
-
-            $fileList        = [];
-            $storageInfolist = $this->client->getFileList();
-            foreach ($storageInfolist as $storageInfo) {
-                $fileList[] = $storageInfo->path;
-            }
-
-            return $fileList;
-        } catch (Exception $e) {
-            DupLog::traceException($e, 'Error scanning cloud storage directory');
+        if (!DupCloudClient::isRootDir($path)) {
+            DupLog::trace('Duplicator Cloud storage only supports scanning root directory, path provided: ' . $path);
             return [];
         }
+
+        if (!$files) {
+            DupLog::trace('Duplicator Cloud storage only contains files not directories.');
+            return [];
+        }
+
+        $fileList        = [];
+        $storageInfolist = $this->client->getFileList();
+        foreach ($storageInfolist as $storageInfo) {
+            $fileList[] = $storageInfo->path;
+        }
+
+        return $fileList;
     }
 
     /**
@@ -398,48 +393,42 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
      *
      * @return bool True is ok, false otherwise
      */
-    public function isDirEmpty(string $path, array $filters = []): bool
+    protected function realIsDirEmpty(string $path, array $filters = []): bool
     {
-        try {
-            if (!DupCloudClient::isRootDir($path)) {
-                return true;
-            }
-
-            $backupList = $this->scanDir('/');
-            if (count($backupList) === 0) {
-                return true;
-            }
-
-            $regexFilters  = [];
-            $normalFilters = [];
-            foreach ($filters as $filter) {
-                if (preg_match('/^\/.*\/$/', $filter) === 1) {
-                    $regexFilters[] = $filter;
-                } else {
-                    $normalFilters[] = $filter;
-                }
-            }
-
-            $filtered = [];
-            foreach ($backupList as $backupName) {
-                if (in_array($backupName, $normalFilters)) {
-                    continue;
-                }
-                foreach ($regexFilters as $regexFilter) {
-                    if (preg_match($regexFilter, $backupName) === 1) {
-                        continue 2;
-                    }
-                }
-
-                $filtered[] = $backupName;
-            }
-
-            return count($filtered) === 0;
-        } catch (Exception $e) {
-            DupLog::traceException($e, 'Error checking if cloud storage directory is empty');
-            // If we can't determine, assume it's not empty to be safe
-            return false;
+        if (!DupCloudClient::isRootDir($path)) {
+            return true;
         }
+
+        $backupList = $this->realScanDir('/');
+        if (count($backupList) === 0) {
+            return true;
+        }
+
+        $regexFilters  = [];
+        $normalFilters = [];
+        foreach ($filters as $filter) {
+            if (preg_match('/^\/.*\/$/', $filter) === 1) {
+                $regexFilters[] = $filter;
+            } else {
+                $normalFilters[] = $filter;
+            }
+        }
+
+        $filtered = [];
+        foreach ($backupList as $backupName) {
+            if (in_array($backupName, $normalFilters)) {
+                continue;
+            }
+            foreach ($regexFilters as $regexFilter) {
+                if (preg_match($regexFilter, $backupName) === 1) {
+                    continue 2;
+                }
+            }
+
+            $filtered[] = $backupName;
+        }
+
+        return count($filtered) === 0;
     }
 
     /**
@@ -457,7 +446,7 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
      * @param array<string,mixed> $generalExtraData Extra data to pass to copy function that persists across files
      *                                              during the entire transfer operation.
      *
-     * @return false|int The number of bytes that were written to the file, or false on failure.
+     * @return false|int The number of bytes that were written to the file, or false when the chunk must be tried again. A failure is raised, not returned.
      */
     protected function realCopyToStorage(
         string $sourceFile,
@@ -473,116 +462,111 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
         $filename  = basename($sourceFile);
         $fileSize  = filesize($sourceFile);
 
-        try {
-            if ($this->isFile($storageFile)) {
-                $remainingBytes = ($fileSize - $offset) > 0 ? ($fileSize - $offset) : 0;
-                DupLog::info("File already exists in cloud storage.");
-                DupLog::info("Going to return remaining bytes: {$remainingBytes}bytes to satisfy the copy request");
-                return $remainingBytes;
-            }
-
-            if (!DupCloudClient::isAllowedFileName($storageFile)) {
-                throw new Exception('Invalid backup name: ' . $storageFile);
-            }
-
-            if (!is_file($sourceFile)) {
-                throw new Exception("File not found at path: {$sourceFile}");
-            }
-
-            // Only 2 types of files are allowed to be uploaded
-            // 1. All the files that pass direct upload file type check will be uploaded directly
-            // 2. All other files will have to be backup archives
-            if (($type = self::getDirectUploadFileType($filename)) !== null) {
-                if ($this->client->directUpload($sourceFile, $type, $storageFile) === false) {
-                    throw new Exception('Failed to upload ' . $type . ' file to cloud directly');
-                }
-
-                return $fileSize;
-            } elseif (preg_match(DUPLICATOR_ARCHIVE_REGEX_PATTERN, $filename) !== 1) {
-                throw new Exception('Invalid backup name: ' . $storageFile);
-            }
-
-            if ($offset === 0) {
-                if (!isset($generalExtraData['backup_details'])) {
-                    throw new Exception('Backup details not found in extra data');
-                }
-
-                $backupDetails = $generalExtraData['backup_details'];
-                if ($backupDetails['file_info']['backup_filename'] !== $storageFile) {
-                    throw new Exception('Backup name in backup details does not match the storage file name');
-                }
-
-                if (($timeout === 0 && $length < 0) || ($fileSize <= $length)) {
-                    $uploadUuid = '';
-                    if ($this->client->upload($sourceFile, $backupDetails, $this->maxBackups, $uploadUuid) === false) {
-                        throw new Exception('Failed to upload file to cloud storage in single request.');
-                    }
-
-                    $extraData['UploadUuid']        = $uploadUuid;
-                    $generalExtraData['UploadUuid'] = $uploadUuid;
-                    DupLog::infoTrace('Upload completed on Duplicator Cloud [UploadUuid: ' . $uploadUuid . ']');
-
-                    return $fileSize;
-                }
-
-                if (!isset($extraData['UploadUuid']) || !isset($extraData['UploadUrls'])) {
-                    $result = $this->client->startMultipart($backupDetails);
-
-                    $extraData['UploadUuid'] = $result['uuid'];
-                    $extraData['UploadUrls'] = $result['urls'];
-                }
-            } elseif (!isset($extraData['UploadUuid']) || $extraData['UploadUuid'] === false) {
-                //the upload ID must exist if it's not the first chunk
-                throw new Exception('Upload UUID has to be set to continue multipart upload');
-            }
-
-            // Mirrored on every chunk: the transfer-wide data is re-initialized per
-            // request, and the per-file copy is reset when the file completes.
-            $generalExtraData['UploadUuid'] = $extraData['UploadUuid'];
-
-            if (($sourceFileHandle = $this->getSourceFileHandle($sourceFile)) === false) {
-                throw new Exception('Couldn\'t open source file for reading');
-            }
-
-            $bytesWritten = 0;
-            $length       = $length > 0 ? $length : self::DEFAULT_CHUNK_SIZE;
-            $partNumber   = intdiv($offset, $length) + 1;
-            do {
-                if (
-                    fseek($sourceFileHandle, $offset) === -1 ||
-                    ($content = fread($sourceFileHandle, $length)) === false
-                ) {
-                    throw new Exception('Couldn\'t read from source file');
-                }
-
-                $this->uploadPart($partNumber, $content, $extraData);
-
-                if ($timeout === 0) {
-                    $bytesWritten = $length;
-                    break;
-                }
-
-                $bytesWritten += strlen($content);
-                $offset       += $length;
-                $partNumber++;
-            } while (self::getElapsedTime($startTime) < $timeout && !feof($sourceFileHandle));
-
-            //finished upload
-            if (feof($sourceFileHandle)) {
-                if (!$this->client->completeMultipart($extraData['UploadUuid'], $extraData['Parts'], $this->maxBackups)) {
-                    throw new Exception('Failed to complete multipart upload');
-                }
-                DupLog::infoTrace('Upload completed on Duplicator Cloud [UploadUuid: ' . $extraData['UploadUuid'] . ']');
-            }
-        } catch (StorageTransferAbortException $e) {
-            // Core fails the transfer at once on it, so it must not end up as a plain failed chunk
-            throw $e;
-        } catch (Exception $e) {
-            DupLog::infoTrace('DupCloudStorageAdapter::realCopyToStorage: ' . $e->getMessage());
-            DupLog::infoTraceException($e, 'DupCloudStorageAdapter::realCopyToStorage: ');
-            return false;
+        if ($this->isFile($storageFile)) {
+            $remainingBytes = ($fileSize - $offset) > 0 ? ($fileSize - $offset) : 0;
+            DupLog::info("File already exists in cloud storage.");
+            DupLog::info("Going to return remaining bytes: {$remainingBytes}bytes to satisfy the copy request");
+            return $remainingBytes;
         }
 
+        if (!DupCloudClient::isAllowedFileName($storageFile)) {
+            throw new Exception('Invalid backup name: ' . $storageFile);
+        }
+
+        if (!is_file($sourceFile)) {
+            throw new DupliException("Duplicator Cloud upload: the source file does not exist.\nFile: {$sourceFile}", DupliException::CODE_STORAGE_LOCAL_IO);
+        }
+
+        // Only 2 types of files are allowed to be uploaded
+        // 1. All the files that pass direct upload file type check will be uploaded directly
+        // 2. All other files will have to be backup archives
+        if (($type = self::getDirectUploadFileType($filename)) !== null) {
+            if ($this->client->directUpload($sourceFile, $type, $storageFile) === false) {
+                throw new Exception('Failed to upload ' . $type . ' file to cloud directly');
+            }
+
+            return $fileSize;
+        } elseif (preg_match(DUPLICATOR_ARCHIVE_REGEX_PATTERN, $filename) !== 1) {
+            throw new Exception('Invalid backup name: ' . $storageFile);
+        }
+
+        if ($offset === 0) {
+            if (!isset($generalExtraData['backup_details'])) {
+                throw new Exception('Backup details not found in extra data');
+            }
+
+            $backupDetails = $generalExtraData['backup_details'];
+            if ($backupDetails['file_info']['backup_filename'] !== $storageFile) {
+                throw new Exception('Backup name in backup details does not match the storage file name');
+            }
+
+            if (($timeout === 0 && $length < 0) || ($fileSize <= $length)) {
+                $uploadUuid = '';
+                if ($this->client->upload($sourceFile, $backupDetails, $this->maxBackups, $uploadUuid) === false) {
+                    throw new Exception('Failed to upload file to cloud storage in single request.');
+                }
+
+                $extraData['UploadUuid']        = $uploadUuid;
+                $generalExtraData['UploadUuid'] = $uploadUuid;
+                DupLog::infoTrace('Upload completed on Duplicator Cloud [UploadUuid: ' . $uploadUuid . ']');
+
+                return $fileSize;
+            }
+
+            if (!isset($extraData['UploadUuid']) || !isset($extraData['UploadUrls'])) {
+                $result = $this->client->startMultipart($backupDetails);
+
+                $extraData['UploadUuid'] = $result['uuid'];
+                $extraData['UploadUrls'] = $result['urls'];
+            }
+        } elseif (!isset($extraData['UploadUuid']) || $extraData['UploadUuid'] === false) {
+            //the upload ID must exist if it's not the first chunk
+            throw new Exception('Upload UUID has to be set to continue multipart upload');
+        }
+
+        // Mirrored on every chunk: the transfer-wide data is re-initialized per
+        // request, and the per-file copy is reset when the file completes.
+        $generalExtraData['UploadUuid'] = $extraData['UploadUuid'];
+
+        if (($sourceFileHandle = $this->getSourceFileHandle($sourceFile)) === false) {
+            throw DupliException::fromLastError('Duplicator Cloud upload: the source file cannot be opened.', DupliException::CODE_STORAGE_LOCAL_IO);
+        }
+
+        $bytesWritten = 0;
+        $length       = $length > 0 ? $length : self::DEFAULT_CHUNK_SIZE;
+        $sourceSize   = (int) filesize($sourceFile);
+        $partNumber   = intdiv($offset, $length) + 1;
+        do {
+            if (
+                fseek($sourceFileHandle, $offset) === -1 ||
+                ($content = SnapIO::callWithPhpErrorCapture(static fn() => fread($sourceFileHandle, $length))) === false
+            ) {
+                throw DupliException::fromLastError(
+                    'Duplicator Cloud upload: a chunk of the source file cannot be read.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
+            }
+
+            $this->uploadPart($partNumber, $content, $extraData);
+
+            if ($timeout === 0) {
+                $bytesWritten = $length;
+                break;
+            }
+
+            $bytesWritten += strlen($content);
+            $offset       += $length;
+            $partNumber++;
+        } while (self::getElapsedTime($startTime) < $timeout && ftell($sourceFileHandle) < $sourceSize);
+
+        // The position decides the end, not feof(): after a part that ends exactly at the end of the
+        // file feof() is still false, and a chunk that stops there would leave the upload open
+        if (ftell($sourceFileHandle) >= $sourceSize) {
+            if (!$this->client->completeMultipart($extraData['UploadUuid'], $extraData['Parts'], $this->maxBackups)) {
+                throw new Exception('Failed to complete multipart upload');
+            }
+            DupLog::infoTrace('Upload completed on Duplicator Cloud [UploadUuid: ' . $extraData['UploadUuid'] . ']');
+        }
         return $bytesWritten;
     }
 
@@ -605,7 +589,10 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
 
         try {
             $this->client->uploadPart($extraData['UploadUrls'][$partNumber], $content);
-        } catch (PresignedUrlExpiredException $e) {
+        } catch (DupliException $e) {
+            if ($e->getCode() !== DupliException::CODE_STORAGE_URL_EXPIRED) {
+                throw $e;
+            }
             $extraData['UploadUrls'] = $this->client->getPartUrls($extraData['UploadUuid'], $partNumber);
             $this->client->uploadPart($extraData['UploadUrls'][$partNumber], $content);
         }
@@ -621,6 +608,24 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
         } else {
             $extraData['Parts'][$partsKey] = $entry;
         }
+    }
+
+    /**
+     * Class of a Duplicator Cloud failure. The client raises a refused request with the HTTP status
+     * as its code; a refusal that is not about the token or the service is not classified.
+     *
+     * @param Throwable $failure The failure the operation raised
+     *
+     * @return int One of the DupliException::CODE_STORAGE_* codes
+     */
+    protected function classifyFailure(Throwable $failure): int
+    {
+        $status = (int) $failure->getCode();
+        if ($status === 401 || $status === 429 || $status === 507 || ($status >= 500 && $status <= 599)) {
+            return self::classifyHttpStatus($status);
+        }
+
+        return self::classifyHttpFailure($failure) ?? parent::classifyFailure($failure);
     }
 
     /**
@@ -663,7 +668,7 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
      * @param array<string,mixed> $generalExtraData Extra data to pass to copy function that persists across files
      *                                              during the entire transfer operation.
      *
-     * @return false|int The number of bytes that were written to the file, or false on failure.
+     * @return false|int The number of bytes that were written to the file, or false when the chunk must be tried again. A failure is raised, not returned.
      */
     public function copyFromStorage(
         string $storageFile,
@@ -685,12 +690,18 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
                 throw new Exception('Destination file doesn\'t exist');
             }
 
-            if (wp_mkdir_p(dirname($destFile)) == false) {
-                throw new Exception('Can\'t create parent folder');
+            if (SnapIO::callWithPhpErrorCapture(static fn() => wp_mkdir_p(dirname($destFile))) == false) {
+                throw DupliException::fromLastError(
+                    'Duplicator Cloud download: the destination folder cannot be created.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
 
-            if (is_file($destFile) && $offset === 0 && !unlink($destFile)) {
-                throw new Exception('Can\'t delete destination file');
+            if (is_file($destFile) && $offset === 0 && !SnapIO::callWithPhpErrorCapture(static fn() => unlink($destFile))) {
+                throw DupliException::fromLastError(
+                    'Duplicator Cloud download: the existing destination file cannot be removed.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
 
             if (!$this->isFile($filename)) {
@@ -717,11 +728,14 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
                     throw new Exception('Error downloading whole file');
                 }
 
-                return file_put_contents($destFile, $content);
+                return SnapIO::callWithPhpErrorCapture(static fn() => file_put_contents($destFile, $content));
             }
 
             if (($handle = $this->getDestFileHandle($destFile)) === false) {
-                return false;
+                throw DupliException::fromLastError(
+                    'Duplicator Cloud download: the destination file cannot be opened.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
 
             $bytesWritten   = 0;
@@ -741,12 +755,15 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
                 }
 
                 if (
-                    @ftruncate($handle, $offset) === false ||
-                    @fseek($handle, $offset) === -1 ||
-                    @fwrite($handle, $content) === false ||
-                    @fflush($handle) === false
+                    SnapIO::callWithPhpErrorCapture(static fn() => ftruncate($handle, $offset)) === false ||
+                    SnapIO::callWithPhpErrorCapture(static fn() => fseek($handle, $offset)) === -1 ||
+                    SnapIO::callWithPhpErrorCapture(static fn() => fwrite($handle, $content)) === false ||
+                    SnapIO::callWithPhpErrorCapture(static fn() => fflush($handle)) === false
                 ) {
-                    return false;
+                    throw DupliException::fromLastError(
+                        'Duplicator Cloud download: a chunk of the destination file cannot be written.',
+                        DupliException::CODE_STORAGE_LOCAL_IO
+                    );
                 }
 
                 if ($timeout === 0) {
@@ -758,7 +775,7 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
             } while (self::getElapsedTime($startTime) < $timeout && $offset < $extraData['size']);
         } catch (Exception $e) {
             DupLog::infoTraceException($e, 'DupCloudStorageAdapter::copyFromStorage ');
-            return false;
+            throw $e;
         }
 
         return $bytesWritten;
@@ -952,7 +969,7 @@ class DupCloudStorageAdapter extends AbstractStorageAdapter
             @fclose($this->destFileHandle);
         }
 
-        if (($this->destFileHandle = @fopen($destFilePath, 'cb')) === false) {
+        if (($this->destFileHandle = SnapIO::callWithPhpErrorCapture(static fn() => fopen($destFilePath, 'cb'))) === false) {
             return false;
         }
 

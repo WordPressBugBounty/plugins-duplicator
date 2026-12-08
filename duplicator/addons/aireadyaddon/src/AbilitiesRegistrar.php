@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Duplicator\Addons\AiReadyAddon;
 
 use Duplicator\Core\CapMng;
+use Duplicator\Core\Requester;
 use Duplicator\Core\Models\Api\SiteInfo;
 use Duplicator\Libs\Snap\SnapString;
 use Duplicator\Package\AbstractPackage;
@@ -55,8 +56,6 @@ class AbilitiesRegistrar
         'duplicator/create-backup' => ['scope' => BuildComponents::COMP_ACTION_ALL],
     ];
 
-    /** @var string Requester of ability-created Backups and channel of the activity log events of every ability call */
-    const REQUESTER = 'AI Assistant';
 
     private BackupRequestService $service;
 
@@ -905,7 +904,7 @@ class AbilitiesRegistrar
         $password   = is_string($input['password'] ?? null) ? $input['password'] : '';
 
         $id = $this->service->request(
-            self::REQUESTER,
+            Requester::getLabelByType(Requester::TYPE_ABILITY),
             $reason,
             $scope,
             AbstractPackage::EXECUTION_TYPE_API,

@@ -6,6 +6,7 @@
 
 namespace Duplicator\Core;
 
+use Duplicator\Models\ActivityLog\LogEventStorageStatus;
 use Duplicator\Models\GlobalEntity;
 use Duplicator\Utils\Logging\DupLog;
 use Duplicator\Core\MigrationMng;
@@ -29,6 +30,7 @@ use Duplicator\Models\TemplateEntity;
 use Duplicator\Package\AbstractPackage;
 use Duplicator\Package\AutoTune\AutoTuneManager;
 use Duplicator\Package\AutoTune\AutoTuneSessionEntity;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryEntity;
 use Duplicator\Utils\Email\EmailSummary;
 use Duplicator\Models\Storages\TransferFailureHandler;
 use Duplicator\Package\AbstractPackageDeployer;
@@ -98,6 +100,8 @@ class Bootstrap
         // Registered before the WP-CLI early return: CLI-driven updates must
         // also be blocked while a Backup build is active.
         WpUpdatesGuard::init();
+        // Before the WP-CLI early return too: a Backup built from WP-CLI uploads in this process
+        LogEventStorageStatus::init();
 
         if (defined('WP_CLI') && WP_CLI) {
             // If WP CLI is running, we don't want to load unnecessary resources
@@ -508,6 +512,7 @@ class Bootstrap
         DynamicGlobalEntity::registerType();
         FixesEntity::registerType();
         AutoTuneSessionEntity::registerType();
+        TelemetryEntity::registerType();
         TemplateEntity::registerType();
         FullBackupTemplate::registerType();
         EmailSummary::registerType();

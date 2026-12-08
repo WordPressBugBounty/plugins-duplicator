@@ -34,6 +34,8 @@ use Duplicator\Package\TemporaryPackageUtils;
 use Duplicator\Utils\AsyncSetupActions;
 use Duplicator\Utils\Lock\LockUtil;
 use Duplicator\Utils\Logging\ErrorHandler;
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryActions;
 use Exception;
 use stdClass;
 use Throwable;
@@ -216,15 +218,25 @@ class ServicesPackage extends AbstractAjaxService
 
             @set_time_limit(0);
 
-            $report  = [];
-            $package = TemporaryPackageUtils::getTemporaryPackage();
-
+            $report     = [];
             $firstChunk = SnapUtil::sanitizeBoolInput(SnapUtil::INPUT_REQUEST, 'firstChunk', false);
             DupLog::trace('First Chunk: ' . ($firstChunk ? 'true' : 'false'));
+
             if ($firstChunk) {
                 DupLog::trace('First Scan Chunk');
+                $package = TemporaryPackageUtils::getTemporaryPackage();
                 $package->setStatus(AbstractPackage::STATUS_SCANNING);
             } else {
+                // A later chunk continues the scan of the stored temporary Backup: a new or
+                // not yet scanned one has no index to continue on
+                $package = TemporaryPackageUtils::findTemporaryPackage();
+                if ($package === null || $package->getStatus() < AbstractPackage::STATUS_SCANNING) {
+                    throw new DupliException(
+                        'Scan chunk requested without a scan in progress: the temporary Backup is missing or was created again.',
+                        DupliException::CODE_INVALID_REQUEST,
+                        __('The scan was interrupted or started again from another page. Run the scan again.', 'duplicator')
+                    );
+                }
                 DupLog::trace('Continuing Scan');
             }
 
@@ -272,16 +284,22 @@ class ServicesPackage extends AbstractAjaxService
             }
 
             DupLog::infoTraceException($ex, "Error during manual build scan: ");
-            return [
-                'Status'  =>  self::EXEC_STATUS_FAIL,
-                'Message' =>  wp_kses(
+            if ($ex instanceof DupliException && $ex->hasUserMessage()) {
+                // The raw message and the trace are in the log: show the translated text
+                $message = esc_html($ex->getUserMessage());
+            } else {
+                $message = wp_kses(
                     sprintf(
                         __("Error occurred. Error message: %1\$s<br>\nTrace: %2\$s", 'duplicator'),
                         esc_html($ex->getMessage()),
                         esc_html($ex->getTraceAsString())
                     ),
                     ['br' => []]
-                ),
+                );
+            }
+            return [
+                'Status'  =>  self::EXEC_STATUS_FAIL,
+                'Message' =>  $message,
                 'FixHtml' => isset($package) ? self::getScanFailureFixHtml($ex, $package) : '',
                 'File'    => $ex->getFile(),
                 'Line'    => $ex->getLine(),
@@ -385,11 +403,21 @@ class ServicesPackage extends AbstractAjaxService
         }
 
         DupLog::traceObject("Starting deletion of Backups by ids: ", $packageIDList);
-        foreach ($packages as $package) {
-            if ($package->delete()) {
-                $deletedCount++;
-            }
-        }
+        // One request is one deletion, whatever the number of Backups
+        $deletedCount = ActionTracker::runChecked(
+            'backup.delete',
+            static function () use ($packages): int {
+                $deleted = 0;
+                foreach ($packages as $package) {
+                    if ($package->delete()) {
+                        $deleted++;
+                    }
+                }
+                return $deleted;
+            },
+            fn(int $deleted): ?DupliException => $deleted < count($packages) ? new DupliException('Unable to delete Backups') : null,
+            fn(): array => ['storage_type' => TelemetryActions::backupStorageTypes($packages)]
+        );
 
         return [
             'ids'     => $packageIDList,
@@ -611,7 +639,7 @@ class ServicesPackage extends AbstractAjaxService
             } else {
                 AutoTuneManager::assertPackageDestructiveActionAllowed($package);
                 DupLog::trace("set {$package->getId()} for cancel");
-                $package->setForCancel();
+                $package->setForCancel(true);
             }
         } catch (Exception $ex) {
             DupLog::trace($ex->getMessage());

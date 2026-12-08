@@ -91,8 +91,8 @@ class StorageTransferChunkFiles extends ChunkingManager
                 return $this->uploadAction($current);
             }
         } catch (Throwable $failure) {
-            $this->failure = $failure;
-            throw $failure;
+            $this->failure = $this->adapter->normalizeFailure($failure);
+            throw $this->failure;
         }
     }
 

@@ -60,6 +60,10 @@ class MigrateData
     public $components = [];
     /** @var string */
     public $ustatIdentifier = '';
+    /** @var string Identifier of the site the Backup was built on */
+    public $sourceIdentifier = '';
+    /** @var float Start of the installation, in seconds with microseconds; 0 when unknown */
+    public $installStartedAt = 0.0;
     /** @var array<string, mixed> Extra data added by addons */
     public $extra = [];
 }

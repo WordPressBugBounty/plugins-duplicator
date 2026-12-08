@@ -40,38 +40,42 @@ class Shell
         return new ShellOutput($output, $code);
     }
 
+    /** @var int runCommandStream() result when the process could not be started */
+    const STREAM_NOT_STARTED = -1;
+    /** @var int runCommandStream() result when the process ran but its exit status could not be read */
+    const STREAM_EXIT_STATUS_UNKNOWN = -2;
+
     /**
      * Execute a command in shell with streaming output
+     *
+     * A failure of the callback is thrown once the process is closed.
      *
      * @param string   $cmd      Shell command to be executed
      * @param callable $callback Function to call with each chunk of output
      *
-     * @return int Exit code of the command , -1 if error
+     * @return int Exit code of the command, or STREAM_NOT_STARTED or STREAM_EXIT_STATUS_UNKNOWN
      */
     public static function runCommandStream(
         string $cmd,
         callable $callback
     ): int {
         try {
-            $handler = null;
-            $result  = -1;
             $handler = popen($cmd, 'r');
-            if (! $handler) {
-                throw new Exception('Failed to execute shell command');
-            }
+        } catch (Throwable $e) {
+            $handler = false;
+        }
+        if (! is_resource($handler)) {
+            return self::STREAM_NOT_STARTED;
+        }
 
-            // Read each line (up to $bufLen if provided)
+        try {
             while (($line = fgets($handler)) !== false) {
                 $callback($line);
             }
-        } catch (Throwable $e) {
-            $result = -1;
         } finally {
-            if (is_resource($handler)) {
-                $result = pclose($handler);
-            }
+            $result = pclose($handler);
         }
-        return $result;
+        return $result === -1 ? self::STREAM_EXIT_STATUS_UNKNOWN : $result;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Duplicator\Models\ActivityLog;
 
+use Duplicator\Core\Requester;
 use Duplicator\Core\CapMng;
 use Duplicator\Utils\Logging\DupLog;
 use Duplicator\Core\Models\AbstractGenericModel;
@@ -36,7 +37,7 @@ abstract class AbstractLogEvent extends AbstractGenericModel
     /** @var int */
     protected int $parentId = 0;
 
-    /** @var string Channel the current process performs actions through, such as an AI assistant, empty for none */
+    /** @var string Type of who asked for what the current process does, one of Requester::TYPE_*, empty for none */
     private static string $currentVia = '';
     /** @var string Client of that channel, such as the application password name */
     private static string $currentViaClient = '';
@@ -44,7 +45,7 @@ abstract class AbstractLogEvent extends AbstractGenericModel
     /**
      * Set the channel recorded on the events created from now on in this process, an empty channel stops recording
      *
-     * @param string $via    Channel label
+     * @param string $via    One of the Requester::TYPE_* constants, empty for none
      * @param string $client Client name, optional
      *
      * @return void
@@ -53,6 +54,14 @@ abstract class AbstractLogEvent extends AbstractGenericModel
     {
         self::$currentVia       = $via;
         self::$currentViaClient = mb_substr(SnapUtil::sanitizeNSCharsNewlineTrim($client), 0, self::VIA_CLIENT_MAX_LENGTH);
+    }
+
+    /**
+     * @return string Type of who asked for what the current process does, empty when no entry point set it
+     */
+    public static function getCurrentVia(): string
+    {
+        return self::$currentVia;
     }
 
     /**
@@ -239,10 +248,11 @@ abstract class AbstractLogEvent extends AbstractGenericModel
     protected function beforeInsert(): void
     {
         parent::beforeInsert();
-        if (self::$currentVia === '' || !static::recordsVia()) {
+        $label = Requester::getLabelByType(self::$currentVia);
+        if ($label === '' || !static::recordsVia()) {
             return;
         }
-        $this->data['via'] = self::$currentVia;
+        $this->data['via'] = $label;
         if (self::$currentViaClient !== '') {
             $this->data['via_client'] = self::$currentViaClient;
         }
@@ -380,9 +390,7 @@ SQL;
     protected static function getAllowedLogTypes(): array
     {
         $allowedTypes = [];
-        $allLogTypes  = LogUtils::getAllLogTypes();
-
-        foreach ($allLogTypes as $type => $label) {
+        foreach (LogUtils::getRegisteredLogTypes() as $type) {
             $logClass = LogUtils::getClassByType($type);
             if (CapMng::can($logClass::getCapability(), false)) {
                 $allowedTypes[] = $type;
@@ -491,7 +499,7 @@ SQL;
         }
 
         // Add capability filtering at SQL level
-        $allowedTypes = ($args['check_capability'] ? self::getAllowedLogTypes() : array_keys(LogUtils::getAllLogTypes()));
+        $allowedTypes = ($args['check_capability'] ? self::getAllowedLogTypes() : LogUtils::getRegisteredLogTypes());
         if (!empty($allowedTypes)) {
             $typePlaceholders = implode(',', array_fill(0, count($allowedTypes), '%s'));
             $where[]          = $wpdb->prepare("type IN ({$typePlaceholders})", ...$allowedTypes);

@@ -24,6 +24,7 @@ use VendorDuplicator\WpOrg\Requests\Response;
 use VendorDuplicator\WpOrg\Requests\Transport\Curl;
 use VendorDuplicator\WpOrg\Requests\Transport\Fsockopen;
 use VendorDuplicator\WpOrg\Requests\Utility\InputValidator;
+use VendorDuplicator\WpOrg\Requests\Utility\Trim;
 /**
  * Requests for PHP
  *
@@ -35,6 +36,12 @@ use VendorDuplicator\WpOrg\Requests\Utility\InputValidator;
  */
 class Requests
 {
+    /**
+     * Current version of Requests
+     *
+     * @var string
+     */
+    const VERSION = '2.0.21';
     /**
      * POST method
      *
@@ -109,12 +116,6 @@ class Requests
      * @var array
      */
     const DEFAULT_TRANSPORTS = [Curl::class => Curl::class, Fsockopen::class => Fsockopen::class];
-    /**
-     * Current version of Requests
-     *
-     * @var string
-     */
-    const VERSION = '2.0.15';
     /**
      * Selected transport name
      *
@@ -676,7 +677,7 @@ class Requests
         }
         foreach ($headers as $header) {
             list($key, $value) = explode(':', $header, 2);
-            $value = trim($value);
+            $value = trim($value, Trim::WHITESPACE_CHARS_NO_FF);
             preg_replace('#(\s+)#i', ' ', $value);
             $return->headers[$key] = $value;
         }
@@ -697,7 +698,7 @@ class Requests
                 if ($return->status_code === 303) {
                     $options['type'] = self::GET;
                 }
-                $options['redirected']++;
+                ++$options['redirected'];
                 $location = $return->headers['location'];
                 if (strpos($location, 'http://') !== 0 && strpos($location, 'https://') !== 0) {
                     // relative redirect, for compatibility make it absolute
@@ -750,7 +751,7 @@ class Requests
      */
     protected static function decode_chunked($data)
     {
-        if (!preg_match('/^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i', trim($data))) {
+        if (!preg_match('/^([0-9a-f]+)(?:;(?:[\w-]*)(?:=(?:(?:[\w-]*)*|"(?:[^\r\n])*"))?)*\r\n/i', trim($data, Trim::WHITESPACE_CHARS_NO_FF))) {
             return $data;
         }
         $decoded = '';
@@ -761,7 +762,7 @@ class Requests
                 // Looks like it's not chunked after all
                 return $data;
             }
-            $length = hexdec(trim($matches[1]));
+            $length = hexdec(trim($matches[1], Trim::WHITESPACE_CHARS_NO_FF));
             if ($length === 0) {
                 // Ignore trailer headers
                 return $decoded;
@@ -769,7 +770,7 @@ class Requests
             $chunk_length = strlen($matches[0]);
             $decoded .= substr($encoded, $chunk_length, $length);
             $encoded = substr($encoded, $chunk_length + $length + 2);
-            if (trim($encoded) === '0' || empty($encoded)) {
+            if (trim($encoded, Trim::WHITESPACE_CHARS_NO_FF) === '0' || empty($encoded)) {
                 return $decoded;
             }
         }
@@ -812,7 +813,7 @@ class Requests
         if (is_string($data) === \false) {
             throw InvalidArgument::create(1, '$data', 'string', gettype($data));
         }
-        if (trim($data) === '') {
+        if (trim($data, Trim::WHITESPACE_CHARS_NO_FF) === '') {
             // Empty body does not need further processing.
             return $data;
         }
@@ -872,7 +873,7 @@ class Requests
         if (is_string($gz_data) === \false) {
             throw InvalidArgument::create(1, '$gz_data', 'string', gettype($gz_data));
         }
-        if (trim($gz_data) === '') {
+        if (trim($gz_data, Trim::WHITESPACE_CHARS_NO_FF) === '') {
             return \false;
         }
         // Compressed data might contain a full zlib header, if so strip it for

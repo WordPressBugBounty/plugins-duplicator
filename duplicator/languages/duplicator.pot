@@ -9,16 +9,15 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-16T18:26:04+00:00\n"
+"POT-Creation-Date: 2026-12-08T15:31:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 3.0.0-alpha-01b1b10\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: duplicator\n"
 
 #. Plugin Name of the plugin
 #. Author of the plugin
-#: duplicator.php:4
-#: duplicator.php:11
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:85
+#: duplicator.php
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:84
 #: src/Views/DashboardWidget.php:46
 #: template/admin_pages/packages/details/parts/general_card.php:171
 #: template/admin_pages/packages/row_parts/details_package.php:96
@@ -27,29 +26,28 @@ msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: duplicator.php:5
-#: duplicator.php:12
+#: duplicator.php
 msgid "https://duplicator.com/"
 msgstr ""
 
 #. Description of the plugin
-#: duplicator.php:6
+#: duplicator.php
 msgid "Migrate and backup a copy of your WordPress files and database. Duplicate and move a site from one location to another quickly."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:86
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:85
 msgid ""
 "Duplicator is the backup plugin of this site. Use these abilities for any question about backups, restoring,\n"
 "                recovery, backup storage, backup schedules or settings, and whether the site is protected, safe or backed up.\n"
 "                They are the only reliable source: don't look for backup files in folders or database tables."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:101
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:100
 msgid "List Backups"
 msgstr ""
 
 #. translators: %d: default number of backups returned
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:104
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:103
 #, php-format
 msgid ""
 "Returns the most recent backups, %d unless limit says otherwise, optionally only those with a status:\n"
@@ -57,12 +55,12 @@ msgid ""
 "                    or in old folders instead. Use id with backup-get to check progress."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:188
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:187
 msgid "Get Protection Status"
 msgstr ""
 
 #. translators: %d: number of days
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:191
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:190
 #, php-format
 msgid ""
 "Answers \"is my site protected?\", \"is my site safe?\" and \"is my site backed up?\": call it first for these\n"
@@ -74,12 +72,12 @@ msgid ""
 "                    of a failed backup."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:303
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:302
 #: template/admin_pages/packages/scan/main.php:128
 msgid "Create Backup"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:304
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:303
 msgid ""
 "Starts a new backup from the default template. Without scope the template is used as it is, file and table\n"
 "                filters included; with scope the backup is the full backup of the template: its filters are ignored and scope\n"
@@ -88,13 +86,13 @@ msgid ""
 "                with backup-get. When the backup completes, the storage retention setting may remove the oldest backups."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:345
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:344
 #: template/admin_pages/packages/row_parts/details_package.php:59
 #: template/admin_pages/packages/row_parts/details_package.php:64
 msgid "Transfer Backup"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:346
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:345
 msgid ""
 "Copies a complete backup between the default local storage and another storage, either way: from the default\n"
 "                local storage to a storage, or from a storage that holds the backup to the default local storage. One of the two\n"
@@ -103,46 +101,46 @@ msgid ""
 "                transfer completes, the storage retention setting may remove the oldest backups."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:408
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:407
 msgid "Get Backup Status"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:409
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:408
 msgid "Returns backup status by id. Poll until status is complete, failed, cancelled, or missing."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:570
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:569
 msgid "Get Backup Log"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:571
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:570
 msgid "Returns the build log of a backup, to explain a failure or check what the build did. A very long log returns only its end."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:611
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:610
 msgid "Get Backup Install Guide"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:612
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:611
 msgid "Explains how a backup is installed, to tell the user what to do."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:636
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:635
 #: template/admin_pages/packages/row_parts/details_package.php:80
 msgid "Delete Backup"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:637
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:636
 msgid ""
 "Permanently deletes a backup and its files on this server; copies on remote storages are kept. Works only when\n"
 "                sensitive actions are allowed in Duplicator > Settings > General."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:673
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:672
 msgid "Site Info"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:674
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:673
 msgid ""
 "Returns an overview of the site and of Duplicator: Duplicator, WordPress, PHP and database versions,\n"
 "                web server, last backup, number of storages; with schedules, how many are active and the next run; with\n"
@@ -150,22 +148,22 @@ msgid ""
 "                Duplicator Cloud space."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:795
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:794
 msgid "Cancel Backup"
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:796
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:795
 msgid ""
 "Stops what a backup is doing now, at the next step of the worker; a backup that finishes before then stays\n"
 "                complete. A backup being created is stopped and its partial files discarded: poll backup-get until its status\n"
 "                is cancelled or complete. A transfer is stopped and the backup goes back to complete, its existing copies kept."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:922
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:921
 msgid "Backup started. Poll backup-get with the id to track progress."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilitiesRegistrar.php:947
+#: addons/aireadyaddon/src/AbilitiesRegistrar.php:946
 msgid "Transfer started. Poll backup-get with the id to track progress."
 msgstr ""
 
@@ -185,7 +183,7 @@ msgid ""
 "                        are turned off on this site. A site administrator can allow them in Duplicator > Settings > General."
 msgstr ""
 
-#: addons/aireadyaddon/src/AbilityRegistration.php:97
+#: addons/aireadyaddon/src/AbilityRegistration.php:98
 msgid "Sensitive action: ask the user to confirm before calling it."
 msgstr ""
 
@@ -472,24 +470,24 @@ msgstr ""
 msgid "More info and all actions in Tools > AI"
 msgstr ""
 
-#: addons/dupcloudaddon/DupCloudAddon.php:74
-#: src/Package/PackageUtils.php:191
-#: src/Package/TraitPackageStorage.php:65
+#: addons/dupcloudaddon/DupCloudAddon.php:72
+#: src/Package/PackageUtils.php:222
+#: src/Package/TraitPackageStorage.php:66
 #, php-format
 msgid "Could not find storage ID %d!"
 msgstr ""
 
-#: addons/dupcloudaddon/DupCloudAddon.php:83
+#: addons/dupcloudaddon/DupCloudAddon.php:81
 msgid "The backup you are trying to transfer already exists in the cloud storage."
 msgstr ""
 
-#: addons/dupcloudaddon/DupCloudAddon.php:238
+#: addons/dupcloudaddon/DupCloudAddon.php:236
 #, php-format
 msgctxt "1: Time in seconds"
 msgid "You made too many requests to Duplicator Cloud. Please try again in %1$s seconds."
 msgstr ""
 
-#: addons/dupcloudaddon/DupCloudAddon.php:291
+#: addons/dupcloudaddon/DupCloudAddon.php:289
 #, php-format
 msgctxt "1: open link tag, 2: close link tag, 3: storage name"
 msgid ""
@@ -498,106 +496,106 @@ msgid ""
 msgstr ""
 
 #: addons/dupcloudaddon/src/Models/DupCloudStorage.php:57
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:237
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:275
 #: addons/dupcloudaddon/template/dupcloudaddon/configs/general_settings.php:23
 msgid "Duplicator Cloud"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:168
-#: src/Models/Storages/AbstractStorageEntity.php:1777
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:196
+#: src/Models/Storages/AbstractStorageEntity.php:1892
 #, php-format
 msgid "Testing %s storage..."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:172
-#: src/Models/Storages/AbstractStorageEntity.php:1781
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:200
+#: src/Models/Storages/AbstractStorageEntity.php:1896
 #, php-format
 msgid "Storage %s isn't supported on current server"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:177
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:205
 msgid "Check if storage is ready to use."
 msgstr ""
 
 #. translators: 1: storage type name, 2: why the storage is not ready
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:183
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:211
 #, php-format
 msgid "Storage %1$s is not ready: %2$s"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:190
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:191
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:218
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:219
 msgid "Storage test successful."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:195
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:223
 #, php-format
 msgid "Error during storage test: %s"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:275
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:313
 #: addons/dupcloudaddon/template/dupcloudaddon/connect/storage_auth.php:134
 msgid "Manage Backups"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:293
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:331
 #: addons/dupcloudaddon/template/dupcloudaddon/connect/storage_auth.php:34
 msgid "Explore plans and features"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:318
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:356
 msgid "Not connected."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:395
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:433
 msgid "No access token provided"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:474
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:512
 msgid "Error revoking authorization."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:485
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:523
 msgid "Duplicator Cloud is disconnected successfully."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:553
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:591
 msgid "Duplicator Cloud Storage was updated."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:797
-#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:807
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:835
+#: addons/dupcloudaddon/src/Models/DupCloudStorage.php:845
 #: src/Package/AutoTune/AutoTuneDetector.php:506
 msgid "unknown"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:194
+#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:193
 msgid "DupCloud rate limit hit for this URL. Please try again later."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:235
+#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:234
 #, php-format
 msgid "Remote server error code: %s"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:244
+#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:243
 msgid "Remote server error"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:251
+#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:250
 #: src/Views/AutoTunePageData.php:562
 msgid "Success"
 msgstr ""
 
-#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:1072
+#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:1077
 msgid "Invalid token format. Please ensure you copied the complete token."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:1079
+#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:1084
 msgid "Invalid token. Both license key and authentication token are required."
 msgstr ""
 
-#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:1116
+#: addons/dupcloudaddon/src/Utils/DupCloudClient.php:1121
 msgid "Authentication succeeded but no storage token was provided."
 msgstr ""
 
@@ -641,7 +639,7 @@ msgid "Connect to Duplicator Cloud Storage."
 msgstr ""
 
 #: addons/dupcloudaddon/template/dupcloudaddon/configs/global_options.php:27
-#: src/Models/Storages/Local/LocalStorage.php:754
+#: src/Models/Storages/Local/LocalStorage.php:764
 msgid "Upload Chunk Size"
 msgstr ""
 
@@ -895,7 +893,7 @@ msgstr ""
 
 #: addons/litebase/installer/litebase/src/EducationStrings.php:91
 #: addons/litebase/src/Controllers/AboutUsPageController.php:233
-#: addons/litebase/template/litebase/mocks/capabilities.php:327
+#: addons/litebase/template/litebase/mocks/capabilities.php:277
 #: addons/litebase/template/litebase/scan/education-box.php:33
 msgid "Advanced Backup Permissions"
 msgstr ""
@@ -1986,11 +1984,11 @@ msgstr ""
 msgid "Add New"
 msgstr ""
 
-#: addons/litebase/template/litebase/mocks/capabilities.php:328
+#: addons/litebase/template/litebase/mocks/capabilities.php:278
 msgid "Advanced Backup Permissions are not available in Duplicator Lite!"
 msgstr ""
 
-#: addons/litebase/template/litebase/mocks/capabilities.php:330
+#: addons/litebase/template/litebase/mocks/capabilities.php:280
 msgid ""
 "Elevate your backup capabilities with advanced permissions, allowing for precise control over the creation, \n"
 "            exportation, restoration, and management of control settings. Enjoy granular access control to ensure only \n"
@@ -2473,55 +2471,59 @@ msgstr[1] ""
 msgid "Error deleting logs: %s"
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:279
+#: src/Ajax/ServicesPackage.php:237
+msgid "The scan was interrupted or started again from another page. Run the scan again."
+msgstr ""
+
+#: src/Ajax/ServicesPackage.php:293
 #, php-format
 msgid ""
 "Error occurred. Error message: %1$s<br>\n"
 "Trace: %2$s"
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:370
-#: src/Ajax/ServicesPackage.php:692
-#: src/Ajax/ServicesPackage.php:719
-#: src/Ajax/ServicesPackage.php:763
-#: src/Ajax/ServicesPackage.php:909
-#: src/Ajax/ServicesPackage.php:962
+#: src/Ajax/ServicesPackage.php:388
+#: src/Ajax/ServicesPackage.php:720
+#: src/Ajax/ServicesPackage.php:747
+#: src/Ajax/ServicesPackage.php:791
+#: src/Ajax/ServicesPackage.php:937
+#: src/Ajax/ServicesPackage.php:990
 msgid "Invalid request."
 msgstr ""
 
 #. translators: %s: Backup name
-#: src/Ajax/ServicesPackage.php:382
+#: src/Ajax/ServicesPackage.php:400
 #, php-format
 msgid "Backup %s cannot be deleted."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:485
+#: src/Ajax/ServicesPackage.php:513
 msgid "Couldn't get Backup."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:594
+#: src/Ajax/ServicesPackage.php:622
 #: src/Controllers/PackagesPageActions.php:91
 msgid "Backups cannot be removed while an AutoTune session is running."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:709
+#: src/Ajax/ServicesPackage.php:737
 msgid "File type not supported."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:713
+#: src/Ajax/ServicesPackage.php:741
 msgid "File doesn't exist"
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:772
+#: src/Ajax/ServicesPackage.php:800
 #, php-format
 msgid "Could not get Backup by ID %s"
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:799
-#: src/Ajax/ServicesPackage.php:805
-#: src/Models/ActivityLog/LogEventBackupCreate.php:480
-#: src/Models/ActivityLog/LogEventBackupCreate.php:527
-#: src/Package/PackageUtils.php:725
+#: src/Ajax/ServicesPackage.php:827
+#: src/Ajax/ServicesPackage.php:833
+#: src/Models/ActivityLog/LogEventBackupCreate.php:489
+#: src/Models/ActivityLog/LogEventBackupCreate.php:536
+#: src/Package/PackageUtils.php:756
 #: src/Utils/Email/EmailSummary.php:261
 #: src/Utils/Email/EmailSummary.php:269
 #: template/admin_pages/activity_log/parts/sub_table_mini.php:51
@@ -2531,17 +2533,17 @@ msgstr ""
 msgid "N/A"
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:813
-#: src/Models/ActivityLog/LogEventBackupCreate.php:413
+#: src/Ajax/ServicesPackage.php:841
+#: src/Models/ActivityLog/LogEventBackupCreate.php:423
 #: src/Models/ActivityLog/LogEventUnknown.php:27
-#: src/Models/Storages/UnknownStorage.php:80
 #: src/Models/Storages/UnknownStorage.php:90
+#: src/Models/Storages/UnknownStorage.php:100
 #: src/Package/BuildRequirements.php:250
 #: src/Package/BuildRequirements.php:276
-#: src/Package/PackageUtils.php:660
-#: src/Package/PackageUtils.php:709
-#: src/Package/PackageUtils.php:773
-#: src/Package/Storage/UploadInfo.php:301
+#: src/Package/PackageUtils.php:691
+#: src/Package/PackageUtils.php:740
+#: src/Package/PackageUtils.php:804
+#: src/Package/Storage/UploadInfo.php:315
 #: template/admin_pages/activity_log/parts/sub_table_mini.php:60
 #: template/admin_pages/activity_log/parts/table_row.php:36
 #: template/admin_pages/packages/details/parts/files_card.php:27
@@ -2551,35 +2553,35 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:838
+#: src/Ajax/ServicesPackage.php:866
 msgid "No Backup is building."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:849
+#: src/Ajax/ServicesPackage.php:877
 msgid "Synchronizing with server..."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:852
+#: src/Ajax/ServicesPackage.php:880
 msgid "Another Backup is presently running."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:857
+#: src/Ajax/ServicesPackage.php:885
 msgid "Cancellation pending..."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:1029
+#: src/Ajax/ServicesPackage.php:1057
 msgid "Invalid action."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:1033
+#: src/Ajax/ServicesPackage.php:1061
 msgid "Invalid Backup ID."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:1037
+#: src/Ajax/ServicesPackage.php:1065
 msgid "Backup already exists locally."
 msgstr ""
 
-#: src/Ajax/ServicesPackage.php:1062
+#: src/Ajax/ServicesPackage.php:1090
 msgid "Backup does not exist in any remote storage."
 msgstr ""
 
@@ -2603,39 +2605,39 @@ msgstr ""
 msgid "Failed to delete trace log."
 msgstr ""
 
-#: src/Ajax/ServicesStorage.php:80
-#: src/Ajax/ServicesStorage.php:122
+#: src/Ajax/ServicesStorage.php:84
+#: src/Ajax/ServicesStorage.php:134
 #: src/Ajax/ServicesTools.php:196
 msgid "Invalid Request."
 msgstr ""
 
-#: src/Ajax/ServicesStorage.php:127
+#: src/Ajax/ServicesStorage.php:139
 #, php-format
 msgid "Unknown Backup %1$d"
 msgstr ""
 
-#: src/Ajax/ServicesStorage.php:139
+#: src/Ajax/ServicesStorage.php:151
 msgid "Retrieved storage information"
 msgstr ""
 
-#: src/Ajax/ServicesStorage.php:178
-#: src/Ajax/ServicesStorage.php:179
-#: src/Ajax/ServicesStorage.php:232
-#: src/Ajax/ServicesStorage.php:301
+#: src/Ajax/ServicesStorage.php:190
+#: src/Ajax/ServicesStorage.php:191
+#: src/Ajax/ServicesStorage.php:244
+#: src/Ajax/ServicesStorage.php:322
 msgid "Invalid storage"
 msgstr ""
 
-#: src/Ajax/ServicesStorage.php:228
+#: src/Ajax/ServicesStorage.php:240
 msgid "Invalid storage type"
 msgstr ""
 
-#: src/Ajax/ServicesStorage.php:240
-#: src/Ajax/ServicesStorage.php:307
+#: src/Ajax/ServicesStorage.php:252
+#: src/Ajax/ServicesStorage.php:328
 msgid "Storage does not support authorization"
 msgstr ""
 
-#: src/Ajax/ServicesStorage.php:246
-#: src/Ajax/ServicesStorage.php:314
+#: src/Ajax/ServicesStorage.php:261
+#: src/Ajax/ServicesStorage.php:336
 msgid "Failed to update storage"
 msgstr ""
 
@@ -2658,12 +2660,12 @@ msgid "Activity Log"
 msgstr ""
 
 #: src/Controllers/ActivityLogPageController.php:157
-#: src/Models/ActivityLog/LogUtils.php:83
+#: src/Models/ActivityLog/LogUtils.php:97
 msgid "Info"
 msgstr ""
 
 #: src/Controllers/ActivityLogPageController.php:158
-#: src/Models/ActivityLog/LogUtils.php:84
+#: src/Models/ActivityLog/LogUtils.php:98
 #: template/admin_pages/packages/scan/items/setup/hosting_status.php:61
 #: template/admin_pages/packages/scan/items/setup/hosting_status.php:66
 #: template/admin_pages/settings/backup/detection_result_message.php:116
@@ -2672,8 +2674,8 @@ msgid "Warning"
 msgstr ""
 
 #: src/Controllers/ActivityLogPageController.php:159
-#: src/Models/ActivityLog/LogEventBackupCreate.php:244
-#: src/Models/ActivityLog/LogUtils.php:85
+#: src/Models/ActivityLog/LogEventBackupCreate.php:254
+#: src/Models/ActivityLog/LogUtils.php:99
 #: src/Views/AutoTunePageData.php:801
 msgid "Error"
 msgstr ""
@@ -2746,8 +2748,8 @@ msgid "Settings"
 msgstr ""
 
 #: src/Controllers/SettingsPageController.php:89
-#: src/Controllers/ToolsPageController.php:222
-#: src/Models/ActivityLog/LogEventSettingsChange.php:257
+#: src/Controllers/ToolsPageController.php:223
+#: src/Models/ActivityLog/LogEventSettingsChange.php:260
 #: src/Package/BuildRequirements.php:167
 #: template/admin_pages/packages/details/parts/general_card.php:84
 #: template/admin_pages/packages/setup/setup_page.php:44
@@ -2755,11 +2757,11 @@ msgid "General"
 msgstr ""
 
 #: src/Controllers/SettingsPageController.php:91
-#: src/Controllers/StoragePageController.php:35
-#: src/Controllers/StoragePageController.php:36
-#: src/Controllers/StoragePageController.php:61
-#: src/Models/ActivityLog/LogEventSettingsChange.php:259
-#: src/Models/Storages/AbstractStorageEntity.php:108
+#: src/Controllers/StoragePageController.php:37
+#: src/Controllers/StoragePageController.php:38
+#: src/Controllers/StoragePageController.php:63
+#: src/Models/ActivityLog/LogEventSettingsChange.php:262
+#: src/Models/Storages/AbstractStorageEntity.php:112
 #: template/admin_pages/packages/details/transfer.php:102
 #: template/admin_pages/packages/setup/section_storages.php:21
 #: template/admin_pages/settings/migrate_settings/import.php:61
@@ -2839,7 +2841,7 @@ msgstr ""
 
 #: src/Controllers/SettingsPageController.php:602
 #: src/Core/Options/Rules/EncryptionRule.php:53
-#: src/Models/ActivityLog/LogEventBackupCreate.php:740
+#: src/Models/ActivityLog/LogEventBackupCreate.php:749
 #: src/Package/BuildRequirements.php:455
 #: src/Views/AutoTunePageData.php:719
 #: template/admin_pages/packages/scan/items/database/tables.php:74
@@ -2852,8 +2854,8 @@ msgstr ""
 
 #: src/Controllers/SettingsPageController.php:603
 #: src/Core/Options/Rules/EncryptionRule.php:53
-#: src/Models/ActivityLog/LogEventBackupCreate.php:740
-#: src/Models/ActivityLog/LogEventBackupCreate.php:973
+#: src/Models/ActivityLog/LogEventBackupCreate.php:749
+#: src/Models/ActivityLog/LogEventBackupCreate.php:982
 #: src/Package/BuildRequirements.php:455
 #: src/Views/AutoTunePageData.php:719
 #: template/admin_pages/packages/scan/items/archive/main.php:39
@@ -2921,20 +2923,20 @@ msgid ""
 "                    server admin for the correct path. For a list of approved providers that support mysqldump %1$sclick here%2$s."
 msgstr ""
 
-#: src/Controllers/StoragePageController.php:259
+#: src/Controllers/StoragePageController.php:261
 msgid "Unable to load storage item"
 msgstr ""
 
-#: src/Controllers/StoragePageController.php:269
+#: src/Controllers/StoragePageController.php:272
 msgid "Unable to save storage item"
 msgstr ""
 
-#: src/Controllers/StoragePageController.php:296
-#: src/Controllers/StoragePageController.php:302
+#: src/Controllers/StoragePageController.php:307
+#: src/Controllers/StoragePageController.php:313
 msgid "Unable to copy storage item"
 msgstr ""
 
-#: src/Controllers/StoragePageController.php:305
+#: src/Controllers/StoragePageController.php:319
 msgid "Storage Copied Successfully."
 msgstr ""
 
@@ -2943,96 +2945,96 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:142
+#: src/Controllers/ToolsPageController.php:143
 msgid "AutoTune session aborted."
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:143
+#: src/Controllers/ToolsPageController.php:144
 msgid "Abort the running AutoTune session?"
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:144
-msgid "Start AutoTune? Backup settings will be modified."
-msgstr ""
-
 #: src/Controllers/ToolsPageController.php:145
-#, php-format
-msgid "Attempt %1$d: %2$s"
+msgid "Start AutoTune? Backup settings will be modified."
 msgstr ""
 
 #: src/Controllers/ToolsPageController.php:146
 #, php-format
-msgid "Test Backup #%d"
+msgid "Attempt %1$d: %2$s"
 msgstr ""
 
 #: src/Controllers/ToolsPageController.php:147
 #, php-format
-msgid "was %s"
+msgid "Test Backup #%d"
 msgstr ""
 
 #: src/Controllers/ToolsPageController.php:148
-msgid "unchanged"
+#, php-format
+msgid "was %s"
 msgstr ""
 
 #: src/Controllers/ToolsPageController.php:149
-msgid "The AutoTune session was aborted"
+msgid "unchanged"
 msgstr ""
 
 #: src/Controllers/ToolsPageController.php:150
+msgid "The AutoTune session was aborted"
+msgstr ""
+
+#: src/Controllers/ToolsPageController.php:151
 msgid "AutoTune could not find a working configuration"
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:223
-#: src/Package/PackageUtils.php:611
+#: src/Controllers/ToolsPageController.php:224
+#: src/Package/PackageUtils.php:642
 #: template/admin_pages/packages/package_create_button.php:58
 msgid "AutoTune"
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:224
+#: src/Controllers/ToolsPageController.php:225
 msgid "Server Info"
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:225
+#: src/Controllers/ToolsPageController.php:226
 msgid "Duplicator Logs"
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:226
+#: src/Controllers/ToolsPageController.php:227
 msgid "PHP Logs"
 msgstr ""
 
-#: src/Controllers/ToolsPageController.php:441
+#: src/Controllers/ToolsPageController.php:442
 msgid "No trace log found"
 msgstr ""
 
-#: src/Core/Bootstrap.php:413
+#: src/Core/Bootstrap.php:417
 msgid "Unexpected Error!"
 msgstr ""
 
-#: src/Core/Bootstrap.php:441
+#: src/Core/Bootstrap.php:445
 msgid "Copy to clipboard"
 msgstr ""
 
-#: src/Core/Bootstrap.php:442
+#: src/Core/Bootstrap.php:446
 msgid "Copied to Clipboard"
 msgstr ""
 
-#: src/Core/Bootstrap.php:443
+#: src/Core/Bootstrap.php:447
 msgid "Unable to copy"
 msgstr ""
 
-#: src/Core/Bootstrap.php:450
+#: src/Core/Bootstrap.php:454
 msgid "Failed to load help content!"
 msgstr ""
 
-#: src/Core/Bootstrap.php:671
+#: src/Core/Bootstrap.php:676
 msgid "Manage"
 msgstr ""
 
-#: src/Core/Bootstrap.php:691
+#: src/Core/Bootstrap.php:696
 msgid "Get Help"
 msgstr ""
 
-#: src/Core/Bootstrap.php:691
+#: src/Core/Bootstrap.php:696
 #: template/parts/admin-logo-header.php:20
 msgid "Help"
 msgstr ""
@@ -3093,66 +3095,66 @@ msgstr ""
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: src/Core/Exceptions/DupliException.php:130
+#: src/Core/Exceptions/DupliException.php:152
 msgid ""
 "Your hosting account ran out of disk space or reached its storage quota.\n"
 "                Free up space by removing unneeded files or old backups, or contact your\n"
 "                hosting provider to increase the available space, then run the Backup again."
 msgstr ""
 
-#: src/Core/Exceptions/DupliException.php:153
+#: src/Core/Exceptions/DupliException.php:175
 msgid ""
 "A Backup file reached the maximum file size allowed by your hosting server.\n"
 "                This limit is part of the hosting configuration: contact your hosting provider to raise it,\n"
 "                or reduce the Backup size with filters."
 msgstr ""
 
-#: src/Core/MigrationMng.php:446
+#: src/Core/MigrationMng.php:464
 msgid "NOTICE: Safe mode (Basic) was enabled during install, be sure to re-enable all your plugins."
 msgstr ""
 
-#: src/Core/MigrationMng.php:449
+#: src/Core/MigrationMng.php:467
 msgid "NOTICE: Safe mode (Advanced) was enabled during install, be sure to re-enable all your plugins."
 msgstr ""
 
-#: src/Core/MigrationMng.php:526
+#: src/Core/MigrationMng.php:544
 #, php-format
 msgid "Installer file <b>%s</b> removed for security reasons"
 msgstr ""
 
-#: src/Core/MigrationMng.php:531
+#: src/Core/MigrationMng.php:549
 #, php-format
 msgid "Can't remove installer file <b>%s</b>, please remove it for security reasons"
 msgstr ""
 
-#: src/Core/MigrationMng.php:542
+#: src/Core/MigrationMng.php:560
 #, php-format
 msgid "Installer file <b>%s</b> renamed with HASH"
 msgstr ""
 
-#: src/Core/MigrationMng.php:548
+#: src/Core/MigrationMng.php:566
 #, php-format
 msgid "Can't rename installer file <b>%s</b> with HASH, please remove it for security reasons"
 msgstr ""
 
-#: src/Core/MigrationMng.php:581
+#: src/Core/MigrationMng.php:599
 msgid "Original files folder moved in installer backup directory"
 msgstr ""
 
-#: src/Core/MigrationMng.php:586
+#: src/Core/MigrationMng.php:604
 #, php-format
 msgid "Can't move %1$s to %2$s"
 msgstr ""
 
-#: src/Core/MigrationMng.php:604
+#: src/Core/MigrationMng.php:622
 msgid "Installer log"
 msgstr ""
 
-#: src/Core/MigrationMng.php:605
+#: src/Core/MigrationMng.php:623
 msgid "Installer boot log"
 msgstr ""
 
-#: src/Core/MigrationMng.php:606
+#: src/Core/MigrationMng.php:624
 msgid "Original files folder"
 msgstr ""
 
@@ -3186,17 +3188,17 @@ msgstr ""
 #. translators: %d: maximum number of events
 #. translators: %d: maximum number of backups
 #: src/Core/Models/Api/ActivityLogApi.php:67
-#: src/Package/BackupRequestService.php:747
+#: src/Package/BackupRequestService.php:767
 #, php-format
 msgid "The limit must be between 1 and %d."
 msgstr ""
 
 #: src/Core/Models/Api/ActivityLogApi.php:99
-#: src/Package/BackupRequestService.php:265
-#: src/Package/BackupRequestService.php:376
-#: src/Package/BackupRequestService.php:444
-#: src/Package/BackupRequestService.php:505
-#: src/Package/BackupRequestService.php:629
+#: src/Package/BackupRequestService.php:266
+#: src/Package/BackupRequestService.php:377
+#: src/Package/BackupRequestService.php:464
+#: src/Package/BackupRequestService.php:525
+#: src/Package/BackupRequestService.php:649
 msgid "No backup exists with the given id."
 msgstr ""
 
@@ -3242,57 +3244,61 @@ msgstr ""
 msgid "%s is required."
 msgstr ""
 
-#: src/Core/Models/Api/AutoTuneApi.php:101
+#: src/Core/Models/Api/AutoTuneApi.php:103
 msgid ""
 "This server cannot run backups in the background, so AutoTune cannot run its test backups.\n"
 "                    Start AutoTune from Tools > AutoTune instead."
 msgstr ""
 
-#: src/Core/Models/Api/AutoTuneApi.php:156
+#: src/Core/Models/Api/AutoTuneApi.php:126
+msgid "AutoTune could not start. Check the Duplicator logs for details."
+msgstr ""
+
+#: src/Core/Models/Api/AutoTuneApi.php:167
 msgid "AutoTune is not available on this site: managing the settings is disabled."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:134
+#: src/Core/Models/Api/EntityApi.php:144
 #, php-format
 msgid "%s can't be copied here."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:181
+#: src/Core/Models/Api/EntityApi.php:193
 #, php-format
 msgid "%s can't be created here."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:209
+#: src/Core/Models/Api/EntityApi.php:222
 msgid "Pass at least one field to update."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:234
+#: src/Core/Models/Api/EntityApi.php:249
 #, php-format
 msgid "%s can't be deleted here."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:288
+#: src/Core/Models/Api/EntityApi.php:305
 #, php-format
 msgid "%s are not available on this site."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:304
+#: src/Core/Models/Api/EntityApi.php:328
 #: src/Core/Models/Api/SettingsApi.php:231
 msgid "Duplicator could not complete the request. Check the Duplicator logs for details."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:323
+#: src/Core/Models/Api/EntityApi.php:347
 #, php-format
 msgid "%s can't be updated here."
 msgstr ""
 
 #. translators: 1: comma separated field names, 2: comma separated field names
-#: src/Core/Models/Api/EntityApi.php:354
+#: src/Core/Models/Api/EntityApi.php:378
 #, php-format
 msgid "Unknown or not filterable fields: %1$s. Filter on: %2$s."
 msgstr ""
 
-#: src/Core/Models/Api/EntityApi.php:383
+#: src/Core/Models/Api/EntityApi.php:407
 #, php-format
 msgid "No %1$s exists with id %2$d."
 msgstr ""
@@ -3671,314 +3677,409 @@ msgstr[1] ""
 msgid "Duplicator could not read the database table list. Check the database error in the Backup log."
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:161
+#. translators: 1: entity label such as Template, 2: entity name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:228
+#, php-format
+msgid "%1$s created: %2$s"
+msgstr ""
+
+#. translators: 1: entity label such as Template, 2: entity name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:231
+#, php-format
+msgid "%1$s copied: %2$s"
+msgstr ""
+
+#. translators: 1: entity label such as Template, 2: entity name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:234
+#, php-format
+msgid "%1$s deleted: %2$s"
+msgstr ""
+
+#. translators: 1: entity label such as Storage, 2: entity name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:237
+#, php-format
+msgid "%1$s connected: %2$s"
+msgstr ""
+
+#. translators: 1: entity label such as Storage, 2: entity name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:240
+#, php-format
+msgid "%1$s disconnected: %2$s"
+msgstr ""
+
+#. translators: 1: entity label such as Template, 2: entity name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:243
+#, php-format
+msgid "%1$s updated: %2$s"
+msgstr ""
+
+#. translators: %s: user name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:269
+#, php-format
+msgid "Saved by %s, no listed field changed"
+msgstr ""
+
+#. translators: 1: user name, 2: comma separated field names
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:273
+#, php-format
+msgid "Changed by %1$s: %2$s"
+msgstr ""
+
+#. translators: 1: name of the copied entity, 2: user name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:279
+#, php-format
+msgid "Copy of %1$s, by %2$s"
+msgstr ""
+
+#. translators: 1: entity type such as Local or Dropbox, 2: user name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:283
+#, php-format
+msgid "%1$s, by %2$s"
+msgstr ""
+
+#. translators: %s: user name
+#: src/Models/ActivityLog/AbstractLogEventEntityChange.php:286
+#, php-format
+msgid "By %s"
+msgstr ""
+
+#. translators: %s: Backup name
+#: src/Models/ActivityLog/LogEventBackupCancel.php:42
+#, php-format
+msgid "Transfer cancel requested: %s"
+msgstr ""
+
+#. translators: %s: Backup name
+#: src/Models/ActivityLog/LogEventBackupCancel.php:45
+#, php-format
+msgid "Backup cancel requested: %s"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventBackupCancel.php:86
+#: src/Models/ActivityLog/LogEventBackupDelete.php:91
+msgid "Backup Management"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventBackupCancel.php:106
+msgid "Backup Cancellation"
+msgstr ""
+
+#. translators: 1: Backup name, 2: user name
+#: src/Models/ActivityLog/LogEventBackupCancel.php:120
+#, php-format
+msgid "%2$s asked to stop the transfer of Backup \"%1$s\""
+msgstr ""
+
+#. translators: 1: Backup name, 2: user name
+#: src/Models/ActivityLog/LogEventBackupCancel.php:123
+#, php-format
+msgid "%2$s asked to cancel Backup \"%1$s\""
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventBackupCreate.php:171
 msgid "No time limit"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:162
+#: src/Models/ActivityLog/LogEventBackupCreate.php:172
 #, php-format
 msgid "%s sec (not modifiable)"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:164
+#: src/Models/ActivityLog/LogEventBackupCreate.php:174
 msgid "Unable to read"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:165
+#: src/Models/ActivityLog/LogEventBackupCreate.php:175
 msgid "default"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:240
-#: src/Package/Storage/UploadInfo.php:311
+#: src/Models/ActivityLog/LogEventBackupCreate.php:250
+#: src/Package/Storage/UploadInfo.php:325
 #: src/Package/TraitPackageProgress.php:90
 #: src/Utils/Email/EmailSummary.php:307
 #: src/Views/AutoTunePageData.php:565
 msgid "Cancelled"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:249
+#: src/Models/ActivityLog/LogEventBackupCreate.php:259
 msgid "(backup log not available)"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:264
-#: src/Models/ActivityLog/LogEventBackupCreate.php:621
+#: src/Models/ActivityLog/LogEventBackupCreate.php:274
 #: src/Models/ActivityLog/LogEventBackupCreate.php:630
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1059
+#: src/Models/ActivityLog/LogEventBackupCreate.php:639
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1068
 #: src/Views/AutoTunePageData.php:696
 msgid "Database Dump"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:267
-#: src/Models/ActivityLog/LogEventBackupCreate.php:636
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1061
+#: src/Models/ActivityLog/LogEventBackupCreate.php:277
+#: src/Models/ActivityLog/LogEventBackupCreate.php:645
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1070
 msgid "File Archive"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:270
+#: src/Models/ActivityLog/LogEventBackupCreate.php:280
 #: template/admin_pages/packages/details/details_header.php:43
 #: template/admin_pages/packages/details/details_wpbody_header.php:49
 #: template/admin_pages/packages/details/parts/general_card.php:74
 msgid "Transfer"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:273
+#: src/Models/ActivityLog/LogEventBackupCreate.php:283
 #: src/Views/AutoTunePageData.php:793
 msgid "Completed"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:407
+#: src/Models/ActivityLog/LogEventBackupCreate.php:417
 msgid "Shell Exec"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:409
+#: src/Models/ActivityLog/LogEventBackupCreate.php:419
 msgid "Zip Archive"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:411
+#: src/Models/ActivityLog/LogEventBackupCreate.php:421
 msgid "Dup Archive"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:563
-#: src/Models/ActivityLog/LogEventBackupCreate.php:616
-#: src/Models/ActivityLog/LogEventBackupCreate.php:677
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1057
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1067
+#: src/Models/ActivityLog/LogEventBackupCreate.php:572
+#: src/Models/ActivityLog/LogEventBackupCreate.php:625
+#: src/Models/ActivityLog/LogEventBackupCreate.php:686
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1066
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1076
 #: src/Package/TraitPackageProgress.php:190
 msgid "Backup Creation"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:597
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1053
+#: src/Models/ActivityLog/LogEventBackupCreate.php:606
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1062
 msgid "Backup Error"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:599
+#: src/Models/ActivityLog/LogEventBackupCreate.php:608
 #: src/Models/ActivityLog/LogEventWebsitesScan.php:132
 #: src/Package/AbstractPackageDeployer.php:1071
 #, php-format
 msgid "Error: %s"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:601
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1055
+#: src/Models/ActivityLog/LogEventBackupCreate.php:610
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1064
 msgid "Backup Cancelled"
-msgstr ""
-
-#: src/Models/ActivityLog/LogEventBackupCreate.php:625
-#, php-format
-msgid "Database Dump (%1$d tables, %2$s)"
 msgstr ""
 
 #: src/Models/ActivityLog/LogEventBackupCreate.php:634
 #, php-format
+msgid "Database Dump (%1$d tables, %2$s)"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventBackupCreate.php:643
+#, php-format
 msgid "File Archive (%s)"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:641
+#: src/Models/ActivityLog/LogEventBackupCreate.php:650
 #, php-format
 msgid "Backup Transfer (%1$d/%2$d completed)"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:646
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1063
+#: src/Models/ActivityLog/LogEventBackupCreate.php:655
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1072
 msgid "Backup Transfer"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:653
+#: src/Models/ActivityLog/LogEventBackupCreate.php:662
 #, php-format
 msgid "Backup Completed (%1$s, %2$d storage)"
 msgid_plural "Backup Completed (%1$s, %2$d storages)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:663
+#: src/Models/ActivityLog/LogEventBackupCreate.php:672
 #, php-format
 msgid "Backup Completed (%s)"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:665
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1065
+#: src/Models/ActivityLog/LogEventBackupCreate.php:674
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1074
 msgid "Backup Completed"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:672
+#: src/Models/ActivityLog/LogEventBackupCreate.php:681
 #, php-format
 msgctxt "1: backup completed text, 2: storage names with the reasons"
 msgid "%1$s. Transfer failed: %2$s"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:693
+#: src/Models/ActivityLog/LogEventBackupCreate.php:702
 #: src/Models/ActivityLog/LogEventWebsitesScan.php:224
 msgid "Run Type:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:700
+#: src/Models/ActivityLog/LogEventBackupCreate.php:709
 msgid "Requested by:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:708
+#: src/Models/ActivityLog/LogEventBackupCreate.php:717
 msgid "Request Reason:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:716
+#: src/Models/ActivityLog/LogEventBackupCreate.php:725
 msgid "Failure Message:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:723
+#: src/Models/ActivityLog/LogEventBackupCreate.php:732
 msgid "Archive Engine:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:730
+#: src/Models/ActivityLog/LogEventBackupCreate.php:739
 msgid "Database Engine:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:738
+#: src/Models/ActivityLog/LogEventBackupCreate.php:747
 msgid "Client-Side Kickoff:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:746
+#: src/Models/ActivityLog/LogEventBackupCreate.php:755
 msgid "Process Lock:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:754
+#: src/Models/ActivityLog/LogEventBackupCreate.php:763
 msgid "Process Locks Acquired:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:759
+#: src/Models/ActivityLog/LogEventBackupCreate.php:768
 #: template/admin_pages/packages/scan/items/setup/hosting_status.php:59
 msgid "None"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:766
+#: src/Models/ActivityLog/LogEventBackupCreate.php:775
 msgid "Process Lock Errors:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:774
+#: src/Models/ActivityLog/LogEventBackupCreate.php:783
 msgid "PHP Time Limit:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:782
+#: src/Models/ActivityLog/LogEventBackupCreate.php:791
 msgid "PHP Max Memory:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:789
+#: src/Models/ActivityLog/LogEventBackupCreate.php:798
 #: src/Models/ActivityLog/LogEventWebsitesScan.php:231
 #: template/parts/packages/filters/package_components.php:86
 msgid "Components:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:795
+#: src/Models/ActivityLog/LogEventBackupCreate.php:804
 msgid "Execution Time:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:810
+#: src/Models/ActivityLog/LogEventBackupCreate.php:819
 msgid "Storages:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:818
+#: src/Models/ActivityLog/LogEventBackupCreate.php:827
 msgid "Failed transfers:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:827
+#: src/Models/ActivityLog/LogEventBackupCreate.php:836
 msgid "Backup Size:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:836
+#: src/Models/ActivityLog/LogEventBackupCreate.php:845
 msgid "Database Stats:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:841
+#: src/Models/ActivityLog/LogEventBackupCreate.php:850
 #, php-format
 msgid "%d tables"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:844
+#: src/Models/ActivityLog/LogEventBackupCreate.php:853
 #, php-format
 msgid "%s SQL"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:856
+#: src/Models/ActivityLog/LogEventBackupCreate.php:865
 msgid "Files/Folders:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:861
+#: src/Models/ActivityLog/LogEventBackupCreate.php:870
 #, php-format
 msgid "%s files"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:864
+#: src/Models/ActivityLog/LogEventBackupCreate.php:873
 #, php-format
 msgid "%s folders"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:886
+#: src/Models/ActivityLog/LogEventBackupCreate.php:895
 msgid "Applied Filters:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:892
+#: src/Models/ActivityLog/LogEventBackupCreate.php:901
 msgid "Filter Type"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:893
+#: src/Models/ActivityLog/LogEventBackupCreate.php:902
 msgid "Items"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:899
+#: src/Models/ActivityLog/LogEventBackupCreate.php:908
 msgid "Excluded Directories"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:908
+#: src/Models/ActivityLog/LogEventBackupCreate.php:917
 #, php-format
 msgid "... and %d more directories"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:918
+#: src/Models/ActivityLog/LogEventBackupCreate.php:927
 msgid "Excluded Extensions"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:926
+#: src/Models/ActivityLog/LogEventBackupCreate.php:935
 #, php-format
 msgid "... and %d more extensions"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:936
+#: src/Models/ActivityLog/LogEventBackupCreate.php:945
 msgid "Excluded Files"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:945
+#: src/Models/ActivityLog/LogEventBackupCreate.php:954
 #, php-format
 msgid "... and %d more files"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:955
+#: src/Models/ActivityLog/LogEventBackupCreate.php:964
 msgid "Excluded Database Tables"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:962
+#: src/Models/ActivityLog/LogEventBackupCreate.php:971
 #, php-format
 msgid "... and %d more tables"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:972
+#: src/Models/ActivityLog/LogEventBackupCreate.php:981
 msgid "Database Prefix Filter"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1004
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1013
 #: src/Models/ActivityLog/LogEventWebsitesScan.php:369
 msgid "Error Context:"
 msgstr ""
 
 #. translators: %d: number of log lines shown
-#: src/Models/ActivityLog/LogEventBackupCreate.php:1031
+#: src/Models/ActivityLog/LogEventBackupCreate.php:1040
 #, php-format
 msgid "Showing %d line from when the error occurred"
 msgid_plural "Showing %d lines from when the error occurred"
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/Models/ActivityLog/LogEventBackupDelete.php:91
-msgid "Backup Management"
-msgstr ""
 
 #: src/Models/ActivityLog/LogEventBackupDelete.php:112
 #, php-format
@@ -3987,7 +4088,7 @@ msgstr ""
 
 #: src/Models/ActivityLog/LogEventBackupDelete.php:134
 #: src/Models/ActivityLog/LogEventOrphanCleanup.php:128
-#: src/Models/ActivityLog/LogEventSettingsChange.php:164
+#: src/Models/ActivityLog/LogEventSettingsChange.php:167
 #: src/Models/ActivityLog/LogEventStorageDelete.php:122
 msgid "Action:"
 msgstr ""
@@ -4029,14 +4130,18 @@ msgstr ""
 
 #: src/Models/ActivityLog/LogEventBackupDelete.php:177
 #: src/Models/ActivityLog/LogEventOrphanCleanup.php:138
-#: src/Models/ActivityLog/LogEventSettingsChange.php:172
+#: src/Models/ActivityLog/LogEventSettingsChange.php:175
 #: src/Models/ActivityLog/LogEventStorageDelete.php:132
+#: template/admin_pages/activity_log/parts/backup_cancel_detail.php:26
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:53
 msgid "IP Address:"
 msgstr ""
 
 #: src/Models/ActivityLog/LogEventBackupDelete.php:182
-#: src/Models/ActivityLog/LogEventSettingsChange.php:176
+#: src/Models/ActivityLog/LogEventSettingsChange.php:179
 #: src/Models/ActivityLog/LogEventStorageDelete.php:166
+#: template/admin_pages/activity_log/parts/backup_cancel_detail.php:30
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:57
 msgid "Page:"
 msgstr ""
 
@@ -4145,56 +4250,57 @@ msgid_plural "Orphan cleanup: %d files deleted"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:91
+#: src/Models/ActivityLog/LogEventSettingsChange.php:94
 msgid "Settings Change"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:117
+#: src/Models/ActivityLog/LogEventSettingsChange.php:120
 msgid "Applied automatic system fixes to resolve configuration issues"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:119
+#: src/Models/ActivityLog/LogEventSettingsChange.php:122
 msgid "Imported plugin settings from uploaded file"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:121
+#: src/Models/ActivityLog/LogEventSettingsChange.php:124
 msgid "Plugin settings exported to file"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:123
+#: src/Models/ActivityLog/LogEventSettingsChange.php:126
 #, php-format
 msgid "Reset %s configuration to factory defaults"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:128
+#: src/Models/ActivityLog/LogEventSettingsChange.php:131
 #, php-format
 msgid "Modified %2$d %1$s configuration setting"
 msgid_plural "Modified %2$d %1$s configuration settings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:138
+#: src/Models/ActivityLog/LogEventSettingsChange.php:141
 #, php-format
 msgid "Updated %s configuration without detectable changes"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:160
+#: src/Models/ActivityLog/LogEventSettingsChange.php:163
 msgid "Settings Category:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:168
+#: src/Models/ActivityLog/LogEventSettingsChange.php:171
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:46
 msgid "Changed By:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:182
+#: src/Models/ActivityLog/LogEventSettingsChange.php:185
 msgid "Settings Changed:"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:187
+#: src/Models/ActivityLog/LogEventSettingsChange.php:190
 msgid "Setting"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:188
+#: src/Models/ActivityLog/LogEventSettingsChange.php:191
 #: template/admin_pages/activity_log/log_list.php:42
 #: template/admin_pages/activity_log/log_list.php:67
 #: template/admin_pages/activity_log/parts/sub_table_mini.php:31
@@ -4202,42 +4308,46 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:234
+#: src/Models/ActivityLog/LogEventSettingsChange.php:237
 msgid "Quick fix applied"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:236
+#: src/Models/ActivityLog/LogEventSettingsChange.php:239
 msgid "Settings imported from file"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:238
+#: src/Models/ActivityLog/LogEventSettingsChange.php:241
 msgid "Settings exported to file"
-msgstr ""
-
-#: src/Models/ActivityLog/LogEventSettingsChange.php:240
-#, php-format
-msgid "%s settings reset to defaults"
 msgstr ""
 
 #: src/Models/ActivityLog/LogEventSettingsChange.php:243
 #, php-format
+msgid "%s settings reset to defaults"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventSettingsChange.php:246
+#, php-format
 msgid "%s settings updated"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:258
+#: src/Models/ActivityLog/LogEventSettingsChange.php:261
 msgid "Backup"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:260
+#: src/Models/ActivityLog/LogEventSettingsChange.php:263
 msgid "Capabilities"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:261
+#: src/Models/ActivityLog/LogEventSettingsChange.php:264
 msgid "Quick Fix"
 msgstr ""
 
-#: src/Models/ActivityLog/LogEventSettingsChange.php:262
+#: src/Models/ActivityLog/LogEventSettingsChange.php:265
 msgid "Import/Export"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventStorageChange.php:63
+msgid "Storage Changes"
 msgstr ""
 
 #: src/Models/ActivityLog/LogEventStorageDelete.php:81
@@ -4277,6 +4387,32 @@ msgstr[1] ""
 #: src/Models/ActivityLog/LogEventStorageDelete.php:194
 #, php-format
 msgid "Storage deleted: %1$s (%2$s) - %3$d package(s) affected"
+msgstr ""
+
+#. translators: %s: storage name
+#: src/Models/ActivityLog/LogEventStorageStatus.php:46
+#, php-format
+msgid "Storage %s is failing"
+msgstr ""
+
+#. translators: %s: storage name
+#: src/Models/ActivityLog/LogEventStorageStatus.php:49
+#, php-format
+msgid "Storage %s works again"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventStorageStatus.php:77
+msgid "The storage type is not available on this site"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventStorageStatus.php:225
+#: template/admin_pages/storages/parts/test_button.php:43
+#: template/admin_pages/storages/parts/test_button.php:49
+msgid "Storage Status"
+msgstr ""
+
+#: src/Models/ActivityLog/LogEventStorageStatus.php:248
+msgid "A Backup was uploaded to the storage"
 msgstr ""
 
 #: src/Models/ActivityLog/LogEventUnknown.php:47
@@ -4342,6 +4478,7 @@ msgid "Filter On:"
 msgstr ""
 
 #: src/Models/ActivityLog/LogEventWebsitesScan.php:239
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:21
 #: template/admin_pages/packages/remote_download/scripts.php:61
 #: template/admin_pages/settings/general/general.php:50
 #: template/admin_pages/settings/general/general.php:61
@@ -4349,6 +4486,7 @@ msgid "Yes"
 msgstr ""
 
 #: src/Models/ActivityLog/LogEventWebsitesScan.php:239
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:21
 #: template/admin_pages/packages/remote_download/scripts.php:62
 #: template/admin_pages/settings/general/general.php:51
 #: template/admin_pages/settings/general/general.php:62
@@ -4416,6 +4554,7 @@ msgid "Scan End"
 msgstr ""
 
 #: src/Models/ActivityLog/TraitLogEventErrorContext.php:211
+#: template/admin_pages/activity_log/parts/storage_status_detail.php:28
 msgid "Reason:"
 msgstr ""
 
@@ -4564,11 +4703,45 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:78
+#: src/Models/Storages/AbstractStorageAdapter.php:378
+msgid "The storage rejected the credentials or the permissions of the account. Check the storage settings."
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageAdapter.php:381
+msgid "The destination does not exist on the storage. Check the bucket or folder in the storage settings."
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageAdapter.php:384
+msgid "The storage has no space left. Free up space on the storage or increase its quota."
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageAdapter.php:387
+msgid "The connection to the storage failed or timed out."
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageAdapter.php:390
+msgid "The storage is limiting the requests of this account. Try again later."
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageAdapter.php:393
+msgid "The storage reported an internal error. Try again later."
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageAdapter.php:396
+msgid "A Backup file on this site could not be read or written."
+msgstr ""
+
+#. translators: %s: error message returned by the storage provider
+#: src/Models/Storages/AbstractStorageAdapter.php:407
+#, php-format
+msgid "Storage response: %s"
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageEntity.php:82
 msgid "New Storage"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:109
+#: src/Models/Storages/AbstractStorageEntity.php:113
 #: src/Views/PackageScreen.php:516
 #: template/admin_pages/packages/details/parts/general_card.php:245
 #: template/admin_pages/packages/packages_table_head.php:46
@@ -4577,26 +4750,26 @@ msgstr ""
 msgid "Storages"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:175
+#: src/Models/Storages/AbstractStorageEntity.php:179
 msgid ""
 "For security, the connection settings and credentials of a storage can't be created or changed here:\n"
 "            storages are created and connected on the Duplicator > Storage page. Only the name, the notes and\n"
 "            the number of Backups kept can be changed."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:211
+#: src/Models/Storages/AbstractStorageEntity.php:215
 msgid "The name of this storage can't be changed."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:223
+#: src/Models/Storages/AbstractStorageEntity.php:227
 msgid "The number of Backups to keep can't be negative."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:230
+#: src/Models/Storages/AbstractStorageEntity.php:234
 msgid "Storage name is required."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:271
+#: src/Models/Storages/AbstractStorageEntity.php:275
 #: template/admin_pages/storages/parts/remote_localtion_info.php:72
 #: template/admin_pages/storages/parts/test_button.php:32
 #: template/admin_pages/storages/parts/test_button.php:99
@@ -4604,174 +4777,174 @@ msgstr ""
 msgid "Test Storage"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:272
+#: src/Models/Storages/AbstractStorageEntity.php:276
 msgid "Test the storage connection by writing and then deleting a test file on it."
 msgstr ""
 
-#. translators: 1: storage name, 2: why the storage can't be used
-#: src/Models/Storages/AbstractStorageEntity.php:281
-#, php-format
-msgid "The storage \"%1$s\" is not ready: %2$s Connect or configure it on the Storage page, then test it again."
-msgstr ""
-
 #. translators: %s: storage name
-#: src/Models/Storages/AbstractStorageEntity.php:308
+#: src/Models/Storages/AbstractStorageEntity.php:300
 #, php-format
 msgid "\"%s\" is a built-in storage that Duplicator creates on installation, so it can't be deleted."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:794
+#: src/Models/Storages/AbstractStorageEntity.php:800
 #, php-format
 msgid "The Storage %s is not supported on this server."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:875
+#: src/Models/Storages/AbstractStorageEntity.php:881
 msgid "Connect"
 msgstr ""
 
 #. translators: 1: storage name, 2: why the storage can't be used
-#: src/Models/Storages/AbstractStorageEntity.php:1239
+#: src/Models/Storages/AbstractStorageEntity.php:1286
 #, php-format
 msgid "The storage \"%1$s\" can't be used now: %2$s Check it on the Storage page."
 msgstr ""
 
 #. translators: %s: storage name
-#: src/Models/Storages/AbstractStorageEntity.php:1249
+#: src/Models/Storages/AbstractStorageEntity.php:1296
 #, php-format
 msgid "The backup is not on the storage \"%s\", or the storage could not be reached."
 msgstr ""
 
 #. translators: %s: storage name
-#: src/Models/Storages/AbstractStorageEntity.php:1255
+#: src/Models/Storages/AbstractStorageEntity.php:1302
 #, php-format
 msgid "The backup is already on the storage \"%s\"."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1457
+#: src/Models/Storages/AbstractStorageEntity.php:1524
 #: template/admin_pages/storages/configs/local_default.php:25
 #: template/admin_pages/storages/storage_list.php:106
 #: template/parts/storage/select_list.php:32
 msgid "Location"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1527
+#: src/Models/Storages/AbstractStorageEntity.php:1594
 #, php-format
 msgid "Transferring to %1$s folder:<br/> <i>%2$s</i>"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1533
+#: src/Models/Storages/AbstractStorageEntity.php:1600
 #, php-format
 msgid "Transfer to %1$s folder %2$s is pending"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1539
+#: src/Models/Storages/AbstractStorageEntity.php:1606
 #, php-format
 msgid "Failed to transfer to %1$s folder %2$s"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1545
+#: src/Models/Storages/AbstractStorageEntity.php:1612
 #, php-format
 msgid "Cancelled before it could transfer to %1$s folder %2$s"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1551
+#: src/Models/Storages/AbstractStorageEntity.php:1618
 #, php-format
 msgid "Transferred Backup to %1$s folder %2$s"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1576
+#: src/Models/Storages/AbstractStorageEntity.php:1643
 #, php-format
 msgid "Downloading from %1$s folder:<br/> <i>%2$s</i>"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1582
+#: src/Models/Storages/AbstractStorageEntity.php:1649
 #, php-format
 msgid "Download from %1$s folder %2$s is pending"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1588
+#: src/Models/Storages/AbstractStorageEntity.php:1655
 #, php-format
 msgid "Failed to download from %1$s folder %2$s"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1594
+#: src/Models/Storages/AbstractStorageEntity.php:1661
 #, php-format
 msgid "Cancelled before it could download from %1$s folder %2$s"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1600
+#: src/Models/Storages/AbstractStorageEntity.php:1667
 #, php-format
 msgid "Downloaded Backup from %1$s folder %2$s"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1786
+#. translators: 1: storage name, 2: why the storage can't be used
+#: src/Models/Storages/AbstractStorageEntity.php:1866
+#, php-format
+msgid "The storage \"%1$s\" is not ready: %2$s Connect or configure it on the Storage page, then test it again."
+msgstr ""
+
+#: src/Models/Storages/AbstractStorageEntity.php:1901
 #, php-format
 msgid "Storage %s config data isn't valid"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1802
-#: src/Models/Storages/AbstractStorageEntity.php:1827
+#: src/Models/Storages/AbstractStorageEntity.php:1917
+#: src/Models/Storages/AbstractStorageEntity.php:1942
 #, php-format
 msgid "Checking if the temporary file exists \"%1$s\"..."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1804
+#: src/Models/Storages/AbstractStorageEntity.php:1919
 #, php-format
 msgid "File with the temporary file name already exists, please try again \"%1$s\""
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1808
+#: src/Models/Storages/AbstractStorageEntity.php:1923
 msgid "File with the temporary file name already exists, please try again"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1812
+#: src/Models/Storages/AbstractStorageEntity.php:1927
 #, php-format
 msgid "Creating temporary file \"%1$s\"..."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1815
+#: src/Models/Storages/AbstractStorageEntity.php:1930
 msgid "There was a problem when storing the temporary file"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1821
-#: src/Models/Storages/AbstractStorageEntity.php:1844
+#: src/Models/Storages/AbstractStorageEntity.php:1936
+#: src/Models/Storages/AbstractStorageEntity.php:1959
 #, php-format
 msgid "Reason: %s"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1823
+#: src/Models/Storages/AbstractStorageEntity.php:1938
 msgid "There was a problem storing the temporary file"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1829
+#: src/Models/Storages/AbstractStorageEntity.php:1944
 #, php-format
 msgid "The temporary file was not found \"%1$s\""
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1833
+#: src/Models/Storages/AbstractStorageEntity.php:1948
 msgid "The temporary file was not found"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1837
+#: src/Models/Storages/AbstractStorageEntity.php:1952
 #, php-format
 msgid "Deleting temporary file \"%1$s\"..."
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1839
+#: src/Models/Storages/AbstractStorageEntity.php:1954
 #, php-format
 msgid "There was a problem when deleting the temporary file \"%1$s\""
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1846
+#: src/Models/Storages/AbstractStorageEntity.php:1961
 msgid "There was a problem deleting the temporary file"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1850
-#: src/Models/Storages/AbstractStorageEntity.php:1851
+#: src/Models/Storages/AbstractStorageEntity.php:1965
+#: src/Models/Storages/AbstractStorageEntity.php:1966
 msgid "Successfully stored and deleted file"
 msgstr ""
 
-#: src/Models/Storages/AbstractStorageEntity.php:1910
+#: src/Models/Storages/AbstractStorageEntity.php:2025
 #: src/Models/TemplateEntity.php:687
 #, php-format
 msgid "%1$s - Copy"
@@ -4788,114 +4961,114 @@ msgstr ""
 msgid "The default location for storage on this server."
 msgstr ""
 
-#: src/Models/Storages/Local/DefaultLocalStorage.php:99
+#: src/Models/Storages/Local/DefaultLocalStorage.php:109
 msgid "Default Local"
 msgstr ""
 
-#: src/Models/Storages/Local/DefaultLocalStorage.php:200
+#: src/Models/Storages/Local/DefaultLocalStorage.php:210
 msgid "Default local storage updated."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:170
+#: src/Models/Storages/Local/LocalStorage.php:180
 msgid "Local"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:239
+#: src/Models/Storages/Local/LocalStorage.php:249
 msgid "Name:"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:240
+#: src/Models/Storages/Local/LocalStorage.php:250
 #: template/admin_pages/activity_log/log_detail_modal.php:34
 msgid "Type:"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:242
+#: src/Models/Storages/Local/LocalStorage.php:252
 msgid "Folder:"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:243
+#: src/Models/Storages/Local/LocalStorage.php:253
 msgid "Note:"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:245
+#: src/Models/Storages/Local/LocalStorage.php:255
 msgid "By removing this storage all backups inside it will be deleted."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:279
+#: src/Models/Storages/Local/LocalStorage.php:289
 msgid "Copying to directory:"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:281
+#: src/Models/Storages/Local/LocalStorage.php:291
 #, php-format
 msgid "Copy to directory %1$s is pending"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:283
+#: src/Models/Storages/Local/LocalStorage.php:293
 #, php-format
 msgid "Failed to copy to directory %1$s"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:285
+#: src/Models/Storages/Local/LocalStorage.php:295
 #, php-format
 msgid "Cancelled before it could copy to directory %1$s"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:287
+#: src/Models/Storages/Local/LocalStorage.php:297
 #, php-format
 msgid "Copied Backup to directory %1$s"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:355
+#: src/Models/Storages/Local/LocalStorage.php:365
 #, php-format
 msgid "Storage Provider Updated - Folder %1$s."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:408
+#: src/Models/Storages/Local/LocalStorage.php:418
 msgid "Local storage path can't be empty."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:410
+#: src/Models/Storages/Local/LocalStorage.php:420
 msgid "This storage path can't be a filesystem or drive root."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:412
+#: src/Models/Storages/Local/LocalStorage.php:422
 msgid "This storage path can't be used because it is a core WordPress directory or a sub-path of a core directory."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:417
+#: src/Models/Storages/Local/LocalStorage.php:427
 msgid "A local storage already exists or current folder is a child of another existing storage folder."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:422
+#: src/Models/Storages/Local/LocalStorage.php:432
 msgid "Selected storage path already exists and isn't empty, select another path."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:423
+#: src/Models/Storages/Local/LocalStorage.php:433
 msgid "Select another folder or remove all files that are not backup archives."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:750
+#: src/Models/Storages/Local/LocalStorage.php:760
 msgid "Local Storage"
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:770
+#: src/Models/Storages/Local/LocalStorage.php:780
 msgid "How much should be copied to Local Storages per attempt. Higher=faster but less reliable."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorage.php:773
+#: src/Models/Storages/Local/LocalStorage.php:783
 #, php-format
 msgid "Default size %1$dMB. Min size %2$dMB."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorageAdapter.php:60
+#: src/Models/Storages/Local/LocalStorageAdapter.php:61
 msgid "Storage root path does not exist."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorageAdapter.php:65
+#: src/Models/Storages/Local/LocalStorageAdapter.php:66
 msgid "Storage root path is not a directory."
 msgstr ""
 
-#: src/Models/Storages/Local/LocalStorageAdapter.php:69
+#: src/Models/Storages/Local/LocalStorageAdapter.php:70
 msgid "Storage root path is not writable."
 msgstr ""
 
@@ -4943,8 +5116,8 @@ msgstr ""
 msgid "Backup Transfer Failed"
 msgstr ""
 
-#: src/Models/Storages/UnknownStorage.php:115
-#: src/Models/Storages/UnknownStorage.php:151
+#: src/Models/Storages/UnknownStorage.php:125
+#: src/Models/Storages/UnknownStorage.php:161
 msgid "Unknown storage type"
 msgstr ""
 
@@ -4953,7 +5126,7 @@ msgid "New Template"
 msgstr ""
 
 #: src/Models/TemplateEntity.php:180
-#: src/Package/PackageUtils.php:605
+#: src/Package/PackageUtils.php:636
 msgid "Template"
 msgstr ""
 
@@ -5373,7 +5546,7 @@ msgid "Authentication"
 msgstr ""
 
 #: src/Package/AutoTune/AutoTuneDetector.php:433
-#: src/Package/PackageUtils.php:600
+#: src/Package/PackageUtils.php:631
 #: src/Utils/Email/EmailSummary.php:260
 msgid "Manual"
 msgstr ""
@@ -5432,85 +5605,87 @@ msgstr ""
 msgid "Raise memory_limit to at least %s in the PHP configuration, or ask the host to do it."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:128
+#: src/Package/AutoTune/AutoTuneManager.php:144
+#: src/Package/AutoTune/AutoTuneManager.php:256
 msgid "AutoTune is being updated by another process."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:131
+#: src/Package/AutoTune/AutoTuneManager.php:147
+#: src/Package/AutoTune/AutoTuneManager.php:258
 msgid "AutoTune could not lock its session. Check the backup log for details."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:137
+#: src/Package/AutoTune/AutoTuneManager.php:153
 msgid "An AutoTune session is already running."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:165
+#: src/Package/AutoTune/AutoTuneManager.php:181
 msgid "No usable build configuration is available on this server. Review the backup settings."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:191
-#: src/Package/AutoTune/AutoTuneManager.php:665
+#: src/Package/AutoTune/AutoTuneManager.php:207
+#: src/Package/AutoTune/AutoTuneManager.php:697
 msgid "The default backup template is missing."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:219
-msgid "No AutoTune session is running."
-msgstr ""
-
-#: src/Package/AutoTune/AutoTuneManager.php:227
+#: src/Package/AutoTune/AutoTuneManager.php:245
 msgid "Session aborted by the user."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:244
+#: src/Package/AutoTune/AutoTuneManager.php:254
+msgid "No AutoTune session is running."
+msgstr ""
+
+#: src/Package/AutoTune/AutoTuneManager.php:274
 msgid "Cannot restore the settings while the AutoTune session is running."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:533
+#: src/Package/AutoTune/AutoTuneManager.php:565
 msgid "This backup belongs to the running AutoTune session. Abort the session from the AutoTune page to stop it."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:559
-#: src/Package/AutoTune/AutoTuneManager.php:619
-#: src/Package/AutoTune/AutoTuneManager.php:708
+#: src/Package/AutoTune/AutoTuneManager.php:591
+#: src/Package/AutoTune/AutoTuneManager.php:651
+#: src/Package/AutoTune/AutoTuneManager.php:740
 msgid "The test Backup no longer exists."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:582
+#: src/Package/AutoTune/AutoTuneManager.php:614
 msgid "The maximum AutoTune session time was exceeded."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:600
+#: src/Package/AutoTune/AutoTuneManager.php:632
 msgid "The AutoTune session has no attempts."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:654
+#: src/Package/AutoTune/AutoTuneManager.php:686
 msgid "Another backup started during the AutoTune session."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:678
+#: src/Package/AutoTune/AutoTuneManager.php:710
 msgid "The next AutoTune attempt could not be started."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:733
+#: src/Package/AutoTune/AutoTuneManager.php:765
 msgid ""
 "The test Backup could not start because the configuration does not meet the build requirements.\n"
 "                        Check the Backup log for the failed requirements."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:738
+#: src/Package/AutoTune/AutoTuneManager.php:770
 #: src/Views/AutoTunePageData.php:560
 msgid "The test Backup failed without reporting the cause."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:992
+#: src/Package/AutoTune/AutoTuneManager.php:1024
 msgid "AutoTune stopped because an internal transition failed."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:1067
+#: src/Package/AutoTune/AutoTuneManager.php:1124
 msgid "One of the AutoTune exclusions is not refusable."
 msgstr ""
 
-#: src/Package/AutoTune/AutoTuneManager.php:1102
+#: src/Package/AutoTune/AutoTuneManager.php:1159
 msgid "The default template encrypts the archive:"
 msgstr ""
 
@@ -5635,52 +5810,52 @@ msgid ""
 msgstr ""
 
 #. translators: %s: comma separated scope values
-#: src/Package/BackupRequestService.php:159
+#: src/Package/BackupRequestService.php:160
 #, php-format
 msgid "The scope must be one of: %s."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:171
+#: src/Package/BackupRequestService.php:172
 msgid "The backup request is missing the requesting plugin name."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:177
+#: src/Package/BackupRequestService.php:178
 msgid ""
 "This server cannot run backups in the background.\n"
 "                Create the backup from the Duplicator admin pages instead."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:200
-#: src/Package/PackageUtils.php:113
-#: src/Package/PackageUtils.php:167
+#: src/Package/BackupRequestService.php:201
+#: src/Package/PackageUtils.php:118
+#: src/Package/PackageUtils.php:198
 msgid "Another backup is already in progress. Wait for it to finish and try again."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:330
+#: src/Package/BackupRequestService.php:331
 msgid ""
 "This server cannot run transfers in the background.\n"
 "                Transfer the backup from the Duplicator admin pages instead."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:423
+#: src/Package/BackupRequestService.php:443
 msgid "The backup could not be deleted."
 msgstr ""
 
 #. translators: %d: Backup id
-#: src/Package/BackupRequestService.php:429
+#: src/Package/BackupRequestService.php:449
 #, php-format
 msgid "Backup %d deleted. Its copies on remote storages are kept."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:454
+#: src/Package/BackupRequestService.php:474
 msgid "The log of this backup is not available."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:472
+#: src/Package/BackupRequestService.php:492
 msgid "The log is long: only its end is returned."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:484
+#: src/Package/BackupRequestService.php:504
 msgid ""
 "To install a backup, download its archive and its installer from the Backups page, or transfer the backup to a storage\n"
 "                and get them from there, and put both files in the folder of the destination site. Then open the installer in a browser\n"
@@ -5689,80 +5864,80 @@ msgid ""
 msgstr ""
 
 #. translators: %d: Backup id
-#: src/Package/BackupRequestService.php:514
+#: src/Package/BackupRequestService.php:534
 #, php-format
 msgid "Backup %d is already being cancelled."
 msgstr ""
 
 #. translators: 1: Backup id, 2: status
-#: src/Package/BackupRequestService.php:522
+#: src/Package/BackupRequestService.php:542
 #, php-format
 msgid "Backup %1$d is %2$s: only a queued or running backup can be cancelled."
 msgstr ""
 
 #. translators: %d: Backup id
-#: src/Package/BackupRequestService.php:544
+#: src/Package/BackupRequestService.php:564
 #, php-format
 msgid "Backup %d is being cancelled: it stops at the next step of the worker. A backup that finishes before then stays complete."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:609
+#: src/Package/BackupRequestService.php:629
 msgid "The source and destination storages must be different."
 msgstr ""
 
 #. translators: %d: default local storage id
-#: src/Package/BackupRequestService.php:614
+#: src/Package/BackupRequestService.php:634
 #, php-format
 msgid ""
 "A transfer copies a backup to or from the default local storage (id %d).\n"
 "                    To copy it between two other storages, transfer it to the default local storage first, then from there."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:636
+#: src/Package/BackupRequestService.php:656
 msgid "Only a complete backup can be transferred."
 msgstr ""
 
 #. translators: %d: template id
-#: src/Package/BackupRequestService.php:667
+#: src/Package/BackupRequestService.php:687
 #, php-format
 msgid "No Backup template exists with id %d."
 msgstr ""
 
 #. translators: %d: storage id
-#: src/Package/BackupRequestService.php:689
+#: src/Package/BackupRequestService.php:709
 #, php-format
 msgid "No storage exists with id %d."
 msgstr ""
 
 #. translators: %s: comma separated status values
-#: src/Package/BackupRequestService.php:755
+#: src/Package/BackupRequestService.php:775
 #, php-format
 msgid "The status must be one of: %s."
 msgstr ""
 
 #. translators: %s: comma separated type values
-#: src/Package/BackupRequestService.php:764
+#: src/Package/BackupRequestService.php:784
 #, php-format
 msgid "The type must be one of: %s."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:900
+#: src/Package/BackupRequestService.php:920
 msgid "The copy is no longer on the storage."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:905
+#: src/Package/BackupRequestService.php:925
 msgid "Deleted storage"
 msgstr ""
 
-#: src/Package/BackupRequestService.php:928
+#: src/Package/BackupRequestService.php:948
 msgid "This backup contains the database only; site files are not included."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:935
+#: src/Package/BackupRequestService.php:955
 msgid "The backup settings exclude files from this backup."
 msgstr ""
 
-#: src/Package/BackupRequestService.php:957
+#: src/Package/BackupRequestService.php:977
 msgid "Duplicator could not complete the backup request. Check the Duplicator logs for details."
 msgstr ""
 
@@ -6130,81 +6305,81 @@ msgstr ""
 msgid "Could not realign the backup archive during chunk recovery."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:752
+#: src/Package/Create/PackInstaller.php:758
 msgid "An installer file to add to the archive is missing or not readable. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:985
+#: src/Package/Create/PackInstaller.php:991
 msgid "The backup failed while adding the installer files to the archive. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1092
+#: src/Package/Create/PackInstaller.php:1098
 msgid "The backup archive is missing or empty, the installer files cannot be added. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1150
+#: src/Package/Create/PackInstaller.php:1156
 msgid "Could not open the archive file to add the installer files."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1170
+#: src/Package/Create/PackInstaller.php:1176
 msgid "Could not finalize the archive file after adding the installer files."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1198
+#: src/Package/Create/PackInstaller.php:1204
 msgid "ARCHIVE CONSISTENCY TEST: PASS"
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1204
+#: src/Package/Create/PackInstaller.php:1210
 msgid ""
 "It was not possible to double-check that the installer files are inside the archive.\n"
 "                        No action is needed; to be extra safe, you can test the Backup with a restore."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1212
+#: src/Package/Create/PackInstaller.php:1218
 msgid "ARCHIVE CONSISTENCY TEST: FAIL"
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1219
+#: src/Package/Create/PackInstaller.php:1225
 msgid "One or more installer files were not found in the archive. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1225
+#: src/Package/Create/PackInstaller.php:1231
 msgid "Archive doesn't pass consistency check."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1249
+#: src/Package/Create/PackInstaller.php:1255
 msgid "Could not clean the temporary folder for the installer files."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1257
-#: src/Package/Create/PackInstaller.php:1269
+#: src/Package/Create/PackInstaller.php:1263
+#: src/Package/Create/PackInstaller.php:1275
 msgid "Could not create the temporary folder for the installer files."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1278
+#: src/Package/Create/PackInstaller.php:1284
 msgid "Could not copy an installer file to the temporary folder."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1339
+#: src/Package/Create/PackInstaller.php:1345
 msgid "The shell zip command failed while adding the installer files to the archive."
 msgstr ""
 
-#: src/Package/Create/PackInstaller.php:1520
+#: src/Package/Create/PackInstaller.php:1526
 msgid "The backup failed while writing an installer file. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:547
+#: src/Package/Database/DatabasePkg.php:553
 msgid ""
 "Your hosting provider repeatedly stopped the database export process,\n"
 "                    usually due to server resource limits."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:670
-#: src/Package/Database/DatabasePkg.php:681
+#: src/Package/Database/DatabasePkg.php:677
+#: src/Package/Database/DatabasePkg.php:688
 msgid "The list of database tables to export is not valid."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:789
+#: src/Package/Database/DatabasePkg.php:796
 msgid ""
 "The content of one or more database tables kept changing while the Backup was\n"
 "                        running, which is normal on an active site. The database was exported completely;\n"
@@ -6212,65 +6387,69 @@ msgid ""
 "                        is less active."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:956
-#: src/Package/Database/DatabasePkg.php:971
+#: src/Package/Database/DatabasePkg.php:963
+#: src/Package/Database/DatabasePkg.php:978
 msgid "The list of database tables to leave out of the Backup is not valid."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1002
+#: src/Package/Database/DatabasePkg.php:1009
 msgid "One of the database export files was not created. Check file and directory permissions."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1013
-#: src/Package/Database/DatabasePkg.php:1036
+#: src/Package/Database/DatabasePkg.php:1020
+#: src/Package/Database/DatabasePkg.php:1043
 msgid "No data was written to the database export file. Check file and directory permissions."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1059
+#: src/Package/Database/DatabasePkg.php:1066
 msgid ""
 "Your hosting provider stopped the database export process before it could finish,\n"
 "                    usually due to server resource limits.\n"
 "                    Switching to a different SQL engine is recommended for better stability."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1303
+#: src/Package/Database/DatabasePkg.php:1350
 msgid "Could not restrict the permissions of a temporary database export file. Check file and directory permissions."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1472
+#: src/Package/Database/DatabasePkg.php:1495
 msgid "mysqldump is not available on this server. Switch the SQL engine to PHP."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1483
-msgid "Shell mysql dump failed. Last lines of dump file below."
+#: src/Package/Database/DatabasePkg.php:1501
+msgid "The mysqldump database export ran, but the server did not report whether it completed. Try switching the SQL engine to PHP."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1493
+#: src/Package/Database/DatabasePkg.php:1507
+msgid "Shell mysql dump failed. Error output of mysqldump below."
+msgstr ""
+
+#: src/Package/Database/DatabasePkg.php:1517
 msgid "The mysqldump database export failed. Try switching the SQL engine to PHP."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1661
+#: src/Package/Database/DatabasePkg.php:1686
 msgid "Could not write to the database export file. Check file and directory permissions."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1713
+#: src/Package/Database/DatabasePkg.php:1738
 msgid "The backup failed because of an invalid database export configuration."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1852
+#: src/Package/Database/DatabasePkg.php:1877
 msgid "Could not remove the database export file after compression. Check file and directory permissions."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1890
+#: src/Package/Database/DatabasePkg.php:1915
 msgid "The backup failed while compressing the database export. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1905
+#: src/Package/Database/DatabasePkg.php:1930
 msgid "The compressed database export file is empty. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Database/DatabasePkg.php:1940
-#: src/Package/Database/DatabasePkg.php:1957
+#: src/Package/Database/DatabasePkg.php:1965
+#: src/Package/Database/DatabasePkg.php:1982
 msgid "The backup failed while resuming the database export compression. Check the backup log for details."
 msgstr ""
 
@@ -6330,17 +6509,17 @@ msgid ""
 "                    when the site is less active."
 msgstr ""
 
-#: src/Package/Database/Dump/TableDumpCheckpoint.php:260
+#: src/Package/Database/Dump/TableDumpCheckpoint.php:267
 msgid "Could not read the database export progress file. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Database/Dump/TableDumpCheckpoint.php:335
+#: src/Package/Database/Dump/TableDumpCheckpoint.php:342
 msgid ""
 "Duplicator could not serialize its internal database export checkpoint.\n"
 "                    Run the Backup again. If the problem continues, contact support and include the backup log."
 msgstr ""
 
-#: src/Package/Database/Dump/TableDumpCheckpoint.php:361
+#: src/Package/Database/Dump/TableDumpCheckpoint.php:368
 msgid "Could not write the database export progress file. Check the backup log for details."
 msgstr ""
 
@@ -6648,49 +6827,49 @@ msgstr ""
 msgid "Backup Template Name"
 msgstr ""
 
-#: src/Package/PackageUtils.php:105
+#: src/Package/PackageUtils.php:110
 msgid "A new backup cannot be prepared or started while an AutoTune session is running. Wait for it to finish or abort it from the AutoTune page."
 msgstr ""
 
-#: src/Package/PackageUtils.php:118
+#: src/Package/PackageUtils.php:123
 msgid "A backup cancellation is in progress. Wait for it to finish and try again."
 msgstr ""
 
-#: src/Package/PackageUtils.php:139
+#: src/Package/PackageUtils.php:144
 msgid "Duplicator cannot create backups on this site."
 msgstr ""
 
-#: src/Package/PackageUtils.php:181
+#: src/Package/PackageUtils.php:212
 #, php-format
 msgid "Could not find Backup ID %d!"
 msgstr ""
 
-#: src/Package/PackageUtils.php:185
+#: src/Package/PackageUtils.php:216
 msgid "Please select a storage."
 msgstr ""
 
-#: src/Package/PackageUtils.php:196
+#: src/Package/PackageUtils.php:227
 msgid "Only a complete Backup with a local archive can be transferred."
 msgstr ""
 
-#: src/Package/PackageUtils.php:260
+#: src/Package/PackageUtils.php:291
 msgid "A transfer of this backup is already running. Wait for it to finish and try again."
 msgstr ""
 
-#: src/Package/PackageUtils.php:614
+#: src/Package/PackageUtils.php:645
 msgid "API"
 msgstr ""
 
-#: src/Package/PackageUtils.php:730
+#: src/Package/PackageUtils.php:761
 #, php-format
 msgid "%.1f sec"
 msgstr ""
 
-#: src/Package/PackageUtils.php:745
+#: src/Package/PackageUtils.php:776
 msgid "multi-thread"
 msgstr ""
 
-#: src/Package/PackageUtils.php:745
+#: src/Package/PackageUtils.php:776
 msgid "single thread"
 msgstr ""
 
@@ -6722,37 +6901,37 @@ msgstr ""
 msgid "It is not a full backup, so part of the site is not in it."
 msgstr ""
 
-#: src/Package/Runner.php:437
+#: src/Package/Runner.php:470
 msgid "Backup transfer was cancelled because it exceeded Max Transfer Time."
 msgstr ""
 
-#: src/Package/Runner.php:438
+#: src/Package/Runner.php:471
 msgid "Click button to increase Max Transfer Time."
 msgstr ""
 
-#: src/Package/Runner.php:444
+#: src/Package/Runner.php:477
 msgid "How to resolve schedule build failures"
 msgstr ""
 
-#: src/Package/Runner.php:663
+#: src/Package/Runner.php:698
 msgid "The backup failed validating the scanned files. Check the backup log for details."
 msgstr ""
 
-#: src/Package/Storage/UploadInfo.php:303
+#: src/Package/Storage/UploadInfo.php:317
 msgid "Pending"
 msgstr ""
 
-#: src/Package/Storage/UploadInfo.php:305
+#: src/Package/Storage/UploadInfo.php:319
 #: src/Views/AutoTunePageData.php:554
 #: src/Views/AutoTunePageData.php:791
 msgid "Running"
 msgstr ""
 
-#: src/Package/Storage/UploadInfo.php:307
+#: src/Package/Storage/UploadInfo.php:321
 msgid "Succeeded"
 msgstr ""
 
-#: src/Package/Storage/UploadInfo.php:309
+#: src/Package/Storage/UploadInfo.php:323
 #: src/Utils/Email/EmailSummary.php:268
 #: src/Utils/Email/EmailSummary.php:299
 #: src/Views/AutoTunePageData.php:557
@@ -6760,19 +6939,19 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: src/Package/Storage/UploadInfo.php:398
+#: src/Package/Storage/UploadInfo.php:412
 msgid "The transfer was cancelled."
 msgstr ""
 
-#: src/Package/Storage/UploadInfo.php:401
+#: src/Package/Storage/UploadInfo.php:415
 msgid "The storage refused the download. Check its connection and credentials."
 msgstr ""
 
-#: src/Package/Storage/UploadInfo.php:402
+#: src/Package/Storage/UploadInfo.php:416
 msgid "The storage refused the upload. Check its credentials and free space."
 msgstr ""
 
-#: src/Package/TemporaryPackageUtils.php:177
+#: src/Package/TemporaryPackageUtils.php:180
 msgid "No backup ready to start was found. The backup may have already been started, check the backups list."
 msgstr ""
 
@@ -6919,6 +7098,10 @@ msgstr ""
 msgid "Building..."
 msgstr ""
 
+#: src/Package/TraitPackageQuery.php:188
+msgid "Duplicator could not read the Backup records from the database. Check the database error in the log."
+msgstr ""
+
 #: src/Package/TraitPackageScan.php:176
 msgid "Could not encode the scan report. Check the backup log for details."
 msgstr ""
@@ -6931,11 +7114,11 @@ msgstr ""
 msgid "A temporary file needed by the build could not be read."
 msgstr ""
 
-#: src/Package/TraitPackageStorage.php:126
+#: src/Package/TraitPackageStorage.php:128
 msgid "Cannot start backup: no valid storage is available. Please check your storage configurations."
 msgstr ""
 
-#: src/Package/TraitPackageStorage.php:379
+#: src/Package/TraitPackageStorage.php:382
 #, php-format
 msgid "The storage \"%1$s\" is not valid. Check its configuration in the Duplicator storage settings, then run the backup again."
 msgstr ""
@@ -7463,15 +7646,15 @@ msgstr ""
 msgid "This archive engine is disabled by the GoDaddy hosting policy. Use the DupArchive engine instead."
 msgstr ""
 
-#: src/Utils/Settings/MigrateSettings.php:109
+#: src/Utils/Settings/MigrateSettings.php:110
 msgid "Export data file has been created!<br/>"
 msgstr ""
 
-#: src/Utils/Settings/MigrateSettings.php:164
+#: src/Utils/Settings/MigrateSettings.php:171
 msgid "All data has been successfully imported and updated! <br/>"
 msgstr ""
 
-#: src/Utils/Settings/MigrateSettings.php:165
+#: src/Utils/Settings/MigrateSettings.php:172
 #, php-format
 msgid "Backup data file has been created here %s"
 msgstr ""
@@ -8106,8 +8289,48 @@ msgstr ""
 msgid "No activity logs found."
 msgstr ""
 
+#: template/admin_pages/activity_log/parts/backup_cancel_detail.php:19
+msgid "Requested By:"
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/backup_cancel_detail.php:35
+msgid "The Backup stops at its next step; one that finishes before then stays complete. Its own events show how it ended."
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:41
+msgid "Copied From:"
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:63
+msgid "Fields Changed:"
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:68
+msgid "Field"
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:69
+msgid "Before"
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/entity_change_detail.php:70
+msgid "After"
+msgstr ""
+
 #: template/admin_pages/activity_log/parts/error_log_context.php:29
 msgid "View complete log file"
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/storage_status_detail.php:20
+msgid "Storage:"
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/storage_status_detail.php:35
+msgid "Detected when a Backup used the storage. Backups skip it, or keep only their other copies, until a Backup is uploaded to it again."
+msgstr ""
+
+#: template/admin_pages/activity_log/parts/storage_status_detail.php:40
+msgid "A Backup was uploaded to the storage again."
 msgstr ""
 
 #: template/admin_pages/activity_log/parts/sub_table_mini.php:32
@@ -11333,11 +11556,6 @@ msgstr ""
 
 #: template/admin_pages/storages/parts/test_button.php:35
 msgid "Test creating and deleting a small file on storage."
-msgstr ""
-
-#: template/admin_pages/storages/parts/test_button.php:43
-#: template/admin_pages/storages/parts/test_button.php:49
-msgid "Storage Status"
 msgstr ""
 
 #: template/admin_pages/storages/parts/test_button.php:65

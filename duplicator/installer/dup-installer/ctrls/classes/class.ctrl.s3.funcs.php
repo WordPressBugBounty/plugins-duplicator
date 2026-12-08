@@ -135,6 +135,7 @@ final class DUPX_S3_Funcs
                 $this->checkForIndexHtml();
                 if (!InstState::dbDoNothing()) {
                     DbCleanup::cleanupOptions();
+                    DbCleanup::cleanupTelemetry();
                     DbCleanup::cleanupExtra();
                     DbCleanup::cleanupPackages();
                     DbCleanup::cleanupActivityLogs();

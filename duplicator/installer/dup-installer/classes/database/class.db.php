@@ -11,6 +11,7 @@
 defined('ABSPATH') || defined('DUPXABSPATH') || exit;
 
 use Duplicator\Installer\Utils\Log\Log;
+use Duplicator\Libs\Snap\SnapWP;
 
 class DUPX_DB
 {
@@ -146,6 +147,32 @@ class DUPX_DB
             return true;
         } else {
             return false;
+        }
+    }
+
+    /**
+     * Count the WordPress installations of a database: the table prefixes with both a users and a usermeta table
+     *
+     * @param string $host     The server host name
+     * @param string $username The server DB user name
+     * @param string $password The server DB password
+     * @param string $dbname   The server DB name
+     *
+     * @return int 0 when the database cannot be read
+     */
+    public static function countWpInstallations(string $host, string $username, string $password, string $dbname): int
+    {
+        if (strlen($dbname) === 0 || ($dbh = self::connect($host, $username, $password)) === null) {
+            return 0;
+        }
+
+        try {
+            return self::selectDB($dbh, $dbname) ? count(SnapWP::getUniqueWPTablePrefixes(self::getTables($dbh))) : 0;
+        } catch (Exception | Error $e) {
+            Log::logException($e, Log::LV_DEFAULT, 'COUNT WORDPRESS INSTALLATIONS: ');
+            return 0;
+        } finally {
+            mysqli_close($dbh);
         }
     }
 

@@ -8,19 +8,20 @@ use Duplicator\Core\Exceptions\DupliException;
 use Duplicator\Core\MigrationMng;
 use Duplicator\Core\Upgrade\UpgradePlugin;
 use Duplicator\Installer\Models\MigrateData;
+use Duplicator\Installer\Utils\Telemetry\TelemetryProtocol;
 use Duplicator\Libs\Snap\SnapIO;
-use Duplicator\Libs\Snap\SnapUtil;
 use Duplicator\Libs\WpUtils\WpArchiveUtils;
 use Duplicator\Libs\WpUtils\WpDbUtils;
 use Duplicator\Models\GlobalEntity;
 use Duplicator\Package\AbstractPackage;
 use Duplicator\Package\Archive\PackageArchive;
 use Duplicator\Package\PackageUtils;
+use Duplicator\Models\Storages\AbstractStorageEntity;
+use Duplicator\Models\Storages\Local\DefaultLocalStorage;
 use Duplicator\Package\Storage\UploadInfo;
 use Duplicator\Utils\Lock\LockUtil;
 use Duplicator\Utils\Logging\DupLog;
 use Duplicator\Utils\Settings\ServerThrottle;
-use Duplicator\Utils\UsageStatistics\StatsUtil;
 use Throwable;
 
 /**
@@ -36,6 +37,11 @@ use Throwable;
 class TelemetryEvents
 {
     const EVENT_CAP = 50;
+
+    /**
+     * Largest count of one outcome in the transfer summary, which keeps two digits per count.
+     */
+    const TRANSFER_SUMMARY_MAX_COUNT = 99;
 
     /**
      * AutoTune records finalized descriptors before immediate transport runs.
@@ -103,8 +109,8 @@ class TelemetryEvents
      * @param mixed                $context      Optional source object passed to the
      *                                           enrichment filter (e.g. the AbstractPackage
      *                                           for backup_build, the UploadInfo for storage
-     *                                           events). Addons read it to compute their
-     *                                           own fields without re-querying state.
+     *                                           events). Who adds fields reads it to compute
+     *                                           them without re-querying state.
      *
      * @return void
      */
@@ -193,7 +199,7 @@ class TelemetryEvents
             }
 
             $envelope                     = TelemetrySnapshot::collectIdentity();
-            $envelope['protocol_version'] = TelemetryClient::PROTOCOL_VERSION;
+            $envelope['protocol_version'] = TelemetryProtocol::PROTOCOL_VERSION;
             $envelope['plugin_version']   = DUPLICATOR_VERSION;
             $envelope['timestamp']        = gmdate('c');
             $envelope                     = array_merge($envelope, TelemetrySnapshot::collectEnvironment());
@@ -206,7 +212,7 @@ class TelemetryEvents
             }
             $envelope['events'] = $events;
 
-            return TelemetryClient::post(TelemetryClient::ROUTE_EVENTS, $envelope);
+            return TelemetryClient::post(TelemetryProtocol::ROUTE_EVENTS, $envelope);
         } catch (Throwable $e) {
             DupLog::traceException($e, 'Telemetry event batch failed.');
             return false;
@@ -269,7 +275,7 @@ class TelemetryEvents
             return true;
         }
 
-        $state    = TelemetryState::getInstance();
+        $state    = TelemetryEntity::getInstance();
         $lastSent = $state->getInstallEventSentAt();
         if ($lastSent > 0 && (time() - $lastSent) < DAY_IN_SECONDS) {
             return false;
@@ -348,12 +354,11 @@ class TelemetryEvents
     /**
      * `duplicator_first_login_after_install` — the site has just been
      * restored / migrated / installed-fresh from a package, and the
-     * administrator has logged in for the first time. The payload carries
-     * the full installer context, including the source-package plugin and
-     * installer version.
+     * administrator has logged in for the first time: the first login phase
+     * of the migration event, which counts the migration. The installer sent
+     * the start and the end of the same installation.
      *
-     * `install_type` is the primary categorical: 14 values from
-     * `StatsUtil::getInstallType()`. `rbackup_*` is restore-backup,
+     * `install_type` is the sub type: `rbackup_*` is restore-backup,
      * `recovery_*` is recovery-point, the rest are migrations.
      *
      * @param MigrateData $data Migration data from MigrationMng
@@ -363,40 +368,11 @@ class TelemetryEvents
     public static function onMigrationComplete(MigrateData $data): void
     {
         try {
-            $payload = self::buildMigrationCompletePayload($data);
-            $subType = $payload['install_type'];
-            unset($payload['install_type']);
-            self::track('migration', $subType, $payload);
+            $event = TelemetryProtocol::migrationEvent($data, TelemetryProtocol::MIGRATION_PHASE_FIRST_LOGIN);
+            self::track($event['event_type'], $event['event_sub_type'], $event['fields']);
         } catch (Throwable $e) {
             DupLog::traceException($e, 'Telemetry migration event failed.');
         }
-    }
-
-    /**
-     * Build the migration_complete payload. Pure function for testability.
-     *
-     * @param MigrateData $data Migration data from MigrationMng
-     *
-     * @return array<string, mixed>
-     */
-    public static function buildMigrationCompletePayload(MigrateData $data): array
-    {
-        return [
-            'install_type'          => StatsUtil::getInstallType($data->installType),
-            'source_plugin'         => $data->plugin,
-            'source_plugin_version' => $data->installerVersion,
-            'logic_modes'           => StatsUtil::getLogicModes($data->logicModes),
-            'template'              => StatsUtil::getTemplate($data->template),
-            'archive_type'          => $data->archiveType,
-            'components'            => StatsUtil::getStatsComponents($data->components),
-            'restore_backup_mode'   => (bool) $data->restoreBackupMode,
-            'source_phpv'           => SnapUtil::getVersion($data->phpVersion, 3),
-            'target_phpv'           => SnapUtil::getVersion(phpversion(), 3),
-            'site_size'             => round((float) $data->siteSize / MB_IN_BYTES, 2),
-            'site_files_count'      => (int) $data->siteNumFiles,
-            'site_db_size'          => round((float) $data->siteDbSize / MB_IN_BYTES, 2),
-            'site_db_tables_count'  => (int) $data->siteDBNumTables,
-        ];
     }
 
     /**
@@ -435,6 +411,41 @@ class TelemetryEvents
     public static function buildBackupCompleteEvent(AbstractPackage $package): array
     {
         return self::buildEvent('backup_build', 'complete', self::buildBackupDescriptorFields($package), $package);
+    }
+
+    /**
+     * Summarize the storage records of an operation in one fixed-width value, so the build record alone tells whether
+     * the Backup reached a storage: `<copied>|<success>|<error>|<handled>|<cancelled>`, where copied is 1 when at
+     * least one record succeeded and each count has two digits.
+     *
+     * @param array<int,array<string,mixed>> $events Storage records of the operation
+     *
+     * @return string
+     */
+    public static function transferSummary(array $events): string
+    {
+        $counts = [
+            'success'   => 0,
+            'error'     => 0,
+            'handled'   => 0,
+            'cancelled' => 0,
+        ];
+        foreach ($events as $event) {
+            $outcome = $event['event_sub_type'] ?? '';
+            if ($outcome === 'failed') {
+                $outcome = ($event['fields']['severity'] ?? '') === self::SEVERITY_HANDLED ? 'handled' : 'error';
+            }
+            if (isset($counts[$outcome])) {
+                $counts[$outcome]++;
+            }
+        }
+        $digits = array_map(
+            function (int $count): string {
+                return sprintf('%02d', min($count, self::TRANSFER_SUMMARY_MAX_COUNT));
+            },
+            array_values($counts)
+        );
+        return ($counts['success'] > 0 ? '1' : '0') . '|' . implode('|', $digits);
     }
 
     /**
@@ -571,38 +582,11 @@ class TelemetryEvents
      */
     private static function errorLocationAndHash(Throwable $exception): string
     {
-        $file       = self::stripBasePaths($exception->getFile());
-        $message    = $exception->getMessage();
-        $message    = substr($message, 0, strcspn($message, "\r\n"));
-        $normalized = self::normalizeMessage($message);
-
-        return $file . ':' . $exception->getLine() . ':' . sha1($normalized);
-    }
-
-    /**
-     * Normalize an exception message into a stable, path-free fingerprint.
-     *
-     * Replaces every path-like token (POSIX `/a/b/c` or Windows `C:\a\b`,
-     * including bare relative paths such as `wp-content/uploads/foo.zip`) with
-     * `<path>`, then every remaining number with `<num>`. The intent is that the
-     * same kind of failure produces the same digest regardless of the concrete
-     * file names, directories, IDs or sizes the message happens to carry — and
-     * that no absolute path ever reaches the hash input.
-     *
-     * @param string $message Raw exception message
-     *
-     * @return string Normalized message (never sent as-is, only hashed)
-     */
-    private static function normalizeMessage(string $message): string
-    {
-        $message = str_replace('\\', '/', $message);
-
-        // Collapse any run of path segments (`a/b`, `/a/b/c.ext`, `C:/a/b`) into
-        // a single <path> token. Requires at least one slash so plain words are
-        // left untouched.
-        $message = preg_replace('#[A-Za-z]:/[^\s\'"]*|/?(?:[^\s/\'"]+/)+[^\s/\'"]*#', '<path>', $message);
-
-        return preg_replace('/\d+/', '<num>', (string) $message);
+        return TelemetryProtocol::fingerprint(
+            self::stripBasePaths($exception->getFile()),
+            $exception->getLine(),
+            $exception->getMessage()
+        );
     }
 
     /**
@@ -655,7 +639,7 @@ class TelemetryEvents
             'lock_mode'           => self::resolveLockMode(),
             'server_throttle'     => ServerThrottle::microsecondsFromThrottle($global->getServerLoadReduction()) / 1000000,
             'max_build_time'      => $global->getMaxPackageRuntime() * 60,
-            'components'          => StatsUtil::getStatsComponents($package->components),
+            'components'          => TelemetryProtocol::componentNames($package->components),
             'files_count'         => $archive->FileCount + $archive->DirCount,
             'files_size'          => self::bytesToMb($archive->scanSize),
             'db_tables_count'     => $dbInfo->tablesFinalCount,
@@ -763,13 +747,14 @@ class TelemetryEvents
     /**
      * Build one terminal record for a started, non-default transfer.
      *
-     * @param UploadInfo $info    Transfer state
-     * @param int        $index   Transfer position within the operation
-     * @param ?Throwable $failure Operation failure, if it interrupted this transfer
+     * @param UploadInfo $info          Transfer state
+     * @param int        $index         Transfer position within the operation
+     * @param int        $backupCreated Creation time of the Backup, Unix seconds, 0 when unknown
+     * @param ?Throwable $failure       Operation failure, if it interrupted this transfer
      *
      * @return array<string,mixed>
      */
-    public static function buildStorageTransferEvent(UploadInfo $info, int $index, ?Throwable $failure = null): array
+    public static function buildStorageTransferEvent(UploadInfo $info, int $index, int $backupCreated, ?Throwable $failure = null): array
     {
         if ($info->hasCompleted(true)) {
             $outcome = 'success';
@@ -781,7 +766,7 @@ class TelemetryEvents
         if ($info->getStoppedTimestamp() === 0) {
             $info->stop();
         }
-        $fields                   = self::buildStorageTransferPayload($info);
+        $fields                   = self::buildStorageTransferPayload($info, $backupCreated);
         $fields['transfer_index'] = $index;
         if ($outcome === 'failed') {
             $details = $info->getFailureDetails();
@@ -797,33 +782,79 @@ class TelemetryEvents
     /**
      * Describe an archive retained in the default destination without a transfer.
      *
-     * @param UploadInfo $info  Final local destination
-     * @param int        $index Storage record position in the operation
+     * @param UploadInfo $info          Final local destination
+     * @param int        $index         Storage record position in the operation
+     * @param int        $backupCreated Creation time of the Backup, Unix seconds, 0 when unknown
      *
      * @return array<string,mixed>
      */
-    public static function buildLocalStorageEvent(UploadInfo $info, int $index): array
+    public static function buildLocalStorageEvent(UploadInfo $info, int $index, int $backupCreated): array
     {
-        return self::buildEvent('storage_transfer', 'success', [
-            'storage_type'   => 'local_default',
+        return self::buildEvent('storage_transfer', 'success', self::withBackupCreated([
+            'storage_type'   => DefaultLocalStorage::getStypeSlug(),
+            'storage_local'  => true,
             'direction'      => 'local',
+            'to_storage'     => DefaultLocalStorage::getStypeSlug(),
             'duration'       => 0.0,
             'transfer_index' => $index,
-        ], $info);
+        ], $backupCreated), $info);
     }
 
     /**
-     * @param UploadInfo $uploadInfo Transfer state
+     * Add the creation time of the Backup to the fields of a transfer only when it is known: the worker refuses the whole
+     * operation for a value that is not positive, and dates the copy by the transfer when the field is absent
+     *
+     * @param array<string,scalar> $fields        Fields of the transfer
+     * @param int                  $backupCreated Creation time of the Backup, Unix seconds, 0 when unknown
      *
      * @return array<string,scalar>
      */
-    private static function buildStorageTransferPayload(UploadInfo $uploadInfo): array
+    private static function withBackupCreated(array $fields, int $backupCreated): array
     {
-        return [
-            'storage_type' => $uploadInfo->isLocal() ? 'local' : 'unknown',
-            'direction'    => $uploadInfo->isDownloadFromRemote() ? 'download' : 'upload',
-            'duration'     => (float) max(0, $uploadInfo->getStoppedTimestamp() - $uploadInfo->getStartedTimestamp()),
-        ];
+        if ($backupCreated > 0) {
+            $fields['backup_created'] = $backupCreated;
+        }
+        return $fields;
+    }
+
+    /**
+     * The name of the type of a storage in telemetry, the slug its type declares: the single source of every storage type sent
+     *
+     * @param int|AbstractStorageEntity|UploadInfo $storage Storage id, storage, also one just deleted, or an upload info
+     *
+     * @return string
+     */
+    public static function storageTypeName($storage): string
+    {
+        if (is_int($storage)) {
+            $storage = new UploadInfo($storage);
+        }
+        $entity = $storage instanceof UploadInfo ? $storage->getStorage() : $storage;
+
+        return $entity::getStypeSlug();
+    }
+
+    /**
+     * @param UploadInfo $uploadInfo    Transfer state
+     * @param int        $backupCreated Creation time of the Backup, Unix seconds, 0 when unknown
+     *
+     * @return array<string,scalar>
+     */
+    private static function buildStorageTransferPayload(UploadInfo $uploadInfo, int $backupCreated): array
+    {
+        $storage  = self::storageTypeName($uploadInfo);
+        $download = $uploadInfo->isDownloadFromRemote();
+        // The Backup on the site server is in the default local storage
+        $site = DefaultLocalStorage::getStypeSlug();
+
+        return self::withBackupCreated([
+            'storage_type'  => $storage,
+            'storage_local' => $uploadInfo->isLocal(),
+            'direction'     => $download ? 'download' : 'upload',
+            'from_storage'  => $download ? $storage : $site,
+            'to_storage'    => $download ? $site : $storage,
+            'duration'      => (float) max(0, $uploadInfo->getStoppedTimestamp() - $uploadInfo->getStartedTimestamp()),
+        ], $backupCreated);
     }
 
     /**

@@ -262,53 +262,46 @@ class FullBackupStatus
             $filterSusites = [];
 
 
-            switch (get_class($this->object)) {
-                case DupPackage::class:
-                    $dbOnly     = $this->object->isDBOnly();
-                    $components = $this->object->components;
+            if ($this->object instanceof AbstractPackage) {
+                $dbOnly     = $this->object->isDBOnly();
+                $components = $this->object->components;
 
-                    if (filter_var($this->object->Archive->FilterOn, FILTER_VALIDATE_BOOLEAN) && strlen($this->object->Archive->FilterDirs) > 0) {
-                        $filterDirs = explode(';', $this->object->Archive->FilterDirs);
-                        $filterDirs = array_intersect($filterDirs, PathUtil::getWPCoreDirs());
-                    }
+                if (filter_var($this->object->Archive->FilterOn, FILTER_VALIDATE_BOOLEAN) && strlen($this->object->Archive->FilterDirs) > 0) {
+                    $filterDirs = explode(';', $this->object->Archive->FilterDirs);
+                    $filterDirs = array_intersect($filterDirs, PathUtil::getWPCoreDirs());
+                }
 
-                    if (
-                        filter_var($this->object->Database->FilterOn, FILTER_VALIDATE_BOOLEAN) &&
-                        strlen($this->object->Database->FilterTables) > 0
-                    ) {
-                        $filterTables = SnapWP::getTablesWithPrefix(explode(',', $this->object->Database->FilterTables));
-                    }
+                if (
+                    filter_var($this->object->Database->FilterOn, FILTER_VALIDATE_BOOLEAN) &&
+                    strlen($this->object->Database->FilterTables) > 0
+                ) {
+                    $filterTables = SnapWP::getTablesWithPrefix(explode(',', $this->object->Database->FilterTables));
+                }
 
-                    $filterSusites = $this->object->Multisite->FilterSites;
-                    break;
-                case TemplateEntity::class:
-                default:
-                    if ($this->activeTemplate === false) {
-                        break;
-                    }
-                    $dbOnly     = BuildComponents::isDBOnly($this->activeTemplate->components);
-                    $components = $this->activeTemplate->components;
+                $filterSusites = $this->object->Multisite->FilterSites;
+            } elseif ($this->activeTemplate !== false) {
+                $dbOnly     = BuildComponents::isDBOnly($this->activeTemplate->components);
+                $components = $this->activeTemplate->components;
 
-                    if (
-                        filter_var(
-                            $this->activeTemplate->archive_filter_on,
-                            FILTER_VALIDATE_BOOLEAN
-                        ) &&
-                        strlen($this->activeTemplate->archive_filter_dirs) > 0
-                    ) {
-                        $filterDirs = explode(';', $this->activeTemplate->archive_filter_dirs);
-                        $filterDirs = array_intersect($filterDirs, PathUtil::getWPCoreDirs());
-                    }
+                if (
+                    filter_var(
+                        $this->activeTemplate->archive_filter_on,
+                        FILTER_VALIDATE_BOOLEAN
+                    ) &&
+                    strlen($this->activeTemplate->archive_filter_dirs) > 0
+                ) {
+                    $filterDirs = explode(';', $this->activeTemplate->archive_filter_dirs);
+                    $filterDirs = array_intersect($filterDirs, PathUtil::getWPCoreDirs());
+                }
 
-                    if (
-                        filter_var($this->activeTemplate->database_filter_on, FILTER_VALIDATE_BOOLEAN) &&
-                        strlen($this->activeTemplate->database_filter_tables) > 0
-                    ) {
-                        $filterTables = SnapWP::getTablesWithPrefix(explode(',', $this->activeTemplate->database_filter_tables));
-                    }
+                if (
+                    filter_var($this->activeTemplate->database_filter_on, FILTER_VALIDATE_BOOLEAN) &&
+                    strlen($this->activeTemplate->database_filter_tables) > 0
+                ) {
+                    $filterTables = SnapWP::getTablesWithPrefix(explode(',', $this->activeTemplate->database_filter_tables));
+                }
 
-                    $filterSusites = $this->activeTemplate->getExtraData('filter_sites', []);
-                    break;
+                $filterSusites = $this->activeTemplate->getExtraData('filter_sites', []);
             }
 
             $this->filteredData = [

@@ -13,7 +13,9 @@ declare(strict_types=1);
 namespace Duplicator\Core\Models\Api;
 
 use Duplicator\Core\CapMng;
+use Duplicator\Models\ActivityLog\AbstractLogEventEntityChange;
 use Duplicator\Utils\Logging\DupLog;
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
 use Exception;
 use Throwable;
 
@@ -39,6 +41,14 @@ class EntityApi
     const OP_UPDATE = 'update';
     const OP_DELETE = 'delete';
     const OP_COPY   = 'copy';
+
+    /** @var string[] Operations that change an entity, tracked as telemetry actions when declared */
+    const TRACKED_OPERATIONS = [
+        self::OP_CREATE,
+        self::OP_UPDATE,
+        self::OP_COPY,
+        self::OP_DELETE,
+    ];
 
     /**
      * Registered entity classes by slug
@@ -134,7 +144,8 @@ class EntityApi
                     sprintf(__('%s can\'t be copied here.', 'duplicator'), $class::apiLabels()['plural'])
                 );
             }
-            $copy = $this->load($class, $id)->apiCopy();
+            $source = $this->load($class, $id);
+            $copy   = $source->apiCopy();
             // Saved first, so the values apply to an existing entity and don't take the new-entity defaults
             $this->save($copy);
             if (count($values) > 0) {
@@ -146,6 +157,7 @@ class EntityApi
                     throw $e;
                 }
             }
+            AbstractLogEventEntityChange::record(AbstractLogEventEntityChange::ACTION_COPY, $copy, [], (string) $source->toApi()['name']);
             return $copy->toApi();
         });
     }
@@ -186,6 +198,7 @@ class EntityApi
             $entity = new $class();
             $entity->setFromApi($values, true);
             $this->save($entity);
+            AbstractLogEventEntityChange::record(AbstractLogEventEntityChange::ACTION_CREATE, $entity);
             return $entity->toApi();
         });
     }
@@ -210,8 +223,10 @@ class EntityApi
                 );
             }
             $entity = $this->load($class, $id);
+            $before = AbstractLogEventEntityChange::snapshot($entity);
             $entity->setFromApi($values, false);
             $this->save($entity);
+            AbstractLogEventEntityChange::record(AbstractLogEventEntityChange::ACTION_UPDATE, $entity, $before);
             return $entity->toApi();
         });
     }
@@ -248,9 +263,11 @@ class EntityApi
             if (is_string($reason) && $reason !== '') {
                 throw new EntityApiException(EntityApiException::CODE_CONFLICT, $reason);
             }
+            $before = AbstractLogEventEntityChange::snapshot($entity);
             if (!$entity->delete()) {
                 throw new Exception('Unable to delete ' . $class::apiSlug() . ' ' . $id);
             }
+            AbstractLogEventEntityChange::record(AbstractLogEventEntityChange::ACTION_DELETE, $entity, $before);
             return [];
         });
     }
@@ -291,6 +308,13 @@ class EntityApi
         $reason = apply_filters(self::UNAVAILABLE_REASON_FILTER, $class::apiUnavailableReason($operation), $class, $operation);
         if (is_string($reason)) {
             throw new EntityApiException(EntityApiException::CODE_UNAVAILABLE, $reason);
+        }
+
+        // A failure that stops a change is one failed execution of its telemetry action; the success is counted where the change is recorded
+        $action = $class::apiSlug() . '.' . $operation;
+        if (in_array($operation, self::TRACKED_OPERATIONS, true) && ActionTracker::isDefined($action)) {
+            $operationCallback = $callback;
+            $callback          = fn(): array => ActionTracker::watch($action, $operationCallback);
         }
 
         try {

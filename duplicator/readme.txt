@@ -2,9 +2,9 @@
 Contributors: seedprod, smub, andreamk
 Tags: backup, database backup, wordpress backup, cloud backup, migration, staging site
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 5.2.0
+Stable tag: 5.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 

@@ -14,6 +14,7 @@ use Duplicator\Package\DupPackage;
 use Duplicator\Utils\Lock\LockUtil;
 use Duplicator\Utils\Logging\DupLog;
 use Duplicator\Libs\Snap\SnapString;
+use Duplicator\Models\Storages\AbstractStorageEntity;
 use Throwable;
 
 /**
@@ -126,7 +127,16 @@ class LogEventBackupCreate extends AbstractLogEvent
     {
         // Execution context
         $this->data['execType']          = PackageUtils::getTypeString($package);
-        $this->data['storageNames']      = $this->getStorageNames($package);
+        $storages                        = $this->getEventStorages($package);
+        $this->data['storageNames']      = array_map(fn(AbstractStorageEntity $storage): string => $storage->getName(), $storages);
+        $this->data['storages']          = array_map(
+            fn(AbstractStorageEntity $storage): array => [
+                'name'  => $storage->getName(),
+                'type'  => $storage->getStypeName(),
+                'local' => $storage->isLocal(),
+            ],
+            $storages
+        );
         $this->data['clientSideKickoff'] = $package->isClientSideKickoff();
         if ($this->subType === self::SUB_TYPE_END) {
             $this->data['failedTransfers'] = array_map(
@@ -415,16 +425,15 @@ class LogEventBackupCreate extends AbstractLogEvent
     }
 
     /**
-     * Get storage names: the storages that hold a copy on the end event, the storages the Backup is sent to otherwise
+     * The storages of the event: the ones that hold a copy on the end event, the ones the Backup is sent to otherwise
      *
      * @param AbstractPackage $package Package
      *
-     * @return string[]
+     * @return AbstractStorageEntity[]
      */
-    private function getStorageNames(AbstractPackage $package): array
+    private function getEventStorages(AbstractPackage $package): array
     {
-        $storages = $this->subType === self::SUB_TYPE_END ? $package->getValidStorages() : $package->getStorages();
-        return array_map(fn($storage): string => $storage->getName(), $storages);
+        return $this->subType === self::SUB_TYPE_END ? $package->getValidStorages() : $package->getStorages();
     }
 
     /**

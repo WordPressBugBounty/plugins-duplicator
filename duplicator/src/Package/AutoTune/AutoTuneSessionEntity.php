@@ -141,6 +141,20 @@ final class AutoTuneSessionEntity extends AbstractEntity
     }
 
     /**
+     * The session as persisted, read again from the database, for the code that holds the AutoTune lock.
+     * The lock serializes the processes that write the session, but not the copy each one keeps in memory:
+     * advancing an older copy would overwrite the attempts another process recorded. Use it only under the lock.
+     *
+     * @return self
+     */
+    public static function loadUnderLock(): self
+    {
+        unset(self::$instances[static::class]);
+
+        return self::getInstance();
+    }
+
+    /**
      * Start a new session, discarding any previous terminal session data.
      *
      * @param array<string, mixed>  $settingsSnapshot   Managed settings captured before step 0

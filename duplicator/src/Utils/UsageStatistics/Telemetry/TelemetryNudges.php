@@ -6,6 +6,7 @@ namespace Duplicator\Utils\UsageStatistics\Telemetry;
 
 use Duplicator\Core\UniqueId;
 use Duplicator\Utils\ExpireOptions;
+use Duplicator\Installer\Utils\Telemetry\TelemetryProtocol;
 
 /**
  * Daily fetch of pre-computed nudges from the worker.
@@ -29,7 +30,7 @@ class TelemetryNudges
             return;
         }
 
-        $payload = TelemetryClient::get(TelemetryClient::ROUTE_NUDGES, [
+        $payload = TelemetryClient::get(TelemetryProtocol::ROUTE_NUDGES, [
             'identifier' => UniqueId::getInstance()->getIdentifier(),
         ]);
 

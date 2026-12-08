@@ -4,9 +4,8 @@ namespace Duplicator\Addons\DupCloudAddon\Utils;
 
 use CurlHandle;
 use Duplicator\Utils\Logging\DupLog;
-use Duplicator\Addons\DupCloudAddon\Exceptions\PresignedUrlExpiredException;
 use Duplicator\Addons\DupCloudAddon\Utils\RemoteStorageInfo;
-use Duplicator\Core\Exceptions\StorageTransferAbortException;
+use Duplicator\Core\Exceptions\DupliException;
 use Duplicator\Libs\Snap\SnapIO;
 use Duplicator\Libs\Snap\SnapString;
 use Duplicator\Models\Storages\StoragePathInfo;
@@ -392,7 +391,7 @@ class DupCloudClient
      *
      * @return array{'uuid': string, 'url': string}
      *
-     * @throws StorageTransferAbortException If another upload is open on the website: no later try can start it
+     * @throws DupliException If another upload is open on the website: no later try can start it
      */
     public function startUpload($backupDetails)
     {
@@ -415,7 +414,10 @@ class DupCloudClient
         if (!$result['success']) {
             DupLog::traceObject('Failed to start upload to website', $result);
             if ($result['httpCode'] === 409) {
-                throw new StorageTransferAbortException('Duplicator Cloud refused to start the upload: another upload is open on the website.');
+                throw new DupliException(
+                    'Duplicator Cloud refused to start the upload: another upload is open on the website.',
+                    DupliException::CODE_STORAGE_TRANSFER_ABORTED
+                );
             }
             throw new Exception($result['message']);
         }
@@ -809,7 +811,7 @@ class DupCloudClient
      *
      * @return array{uuid: string, urls: array<int, string>} URLs indexed by part number (starting from 1)
      *
-     * @throws StorageTransferAbortException If another upload is open on the website: no later try can start it
+     * @throws DupliException If another upload is open on the website: no later try can start it
      */
     public function startMultipart($backupDetails): array
     {
@@ -834,7 +836,10 @@ class DupCloudClient
         if (!$result['success']) {
             DupLog::traceObject('Failed to start multipart upload', $result);
             if ($result['httpCode'] === 409) {
-                throw new StorageTransferAbortException('Duplicator Cloud refused to start the upload: another upload is open on the website.');
+                throw new DupliException(
+                    'Duplicator Cloud refused to start the upload: another upload is open on the website.',
+                    DupliException::CODE_STORAGE_TRANSFER_ABORTED
+                );
             }
             throw new Exception($result['message']);
         }
@@ -859,7 +864,7 @@ class DupCloudClient
      *
      * @return void
      *
-     * @throws PresignedUrlExpiredException If the presigned URL has expired
+     * @throws DupliException With CODE_STORAGE_URL_EXPIRED if the presigned URL has expired
      * @throws Exception If the upload fails for other reasons
      */
     public function uploadPart($url, $content): void
@@ -876,7 +881,7 @@ class DupCloudClient
             DupLog::traceObject('Failed to upload part', $response);
             if ($response->status_code === 403) {
                 // most likely an expired URL
-                throw new PresignedUrlExpiredException('Presigned URL has expired');
+                throw new DupliException('Presigned URL has expired', DupliException::CODE_STORAGE_URL_EXPIRED);
             }
 
             throw new Exception('Request to upload part failed');
@@ -1276,13 +1281,21 @@ class DupCloudClient
     }
 
     /**
-     * Get the largest site, files plus database, an incremental backup may hold.
+     * Get the limits of the sites an incremental backup may hold: the largest
+     * site, files plus database, the largest content of a ZIP archive, and the
+     * largest single site file.
      *
-     * @return int Size in bytes
+     * The site limit is the DupArchive site limit, because the plugin switches
+     * a ZIP build over the ZIP limit to DupArchive. A cloud that predates the
+     * DupArchive limit answers only max_site_size, which is then both limits.
+     * A cloud that predates the file limit answers none: the file check is
+     * then left to the cloud.
      *
-     * @throws Exception If the token is missing, the request fails or the answer carries no limit.
+     * @return array{maxSiteSize:int,maxZipSize:int,maxFileSize:?int} Sizes in bytes, maxFileSize null when the cloud gives none
+     *
+     * @throws Exception If the token is missing, the request fails or the answer carries no site limit.
      */
-    public function getIncrementalMaxSiteSize(): int
+    public function getIncrementalLimits(): array
     {
         if (strlen($this->storageToken) === 0) {
             throw new Exception('No storage token provided', 401);
@@ -1301,12 +1314,19 @@ class DupCloudClient
             throw new Exception($result['message'], (int) $result['httpCode']);
         }
 
-        $maxSiteSize = (int) ($result['data']['max_site_size'] ?? 0);
-        if ($maxSiteSize <= 0) {
+        $maxZipSize  = (int) ($result['data']['max_site_size'] ?? 0);
+        $maxSiteSize = (int) ($result['data']['max_daf_site_size'] ?? $maxZipSize);
+        if ($maxZipSize <= 0 || $maxSiteSize <= 0) {
             throw new Exception('The incremental limits answer carries no site size limit');
         }
 
-        return $maxSiteSize;
+        $maxFileSize = $result['data']['max_daf_file_size'] ?? null;
+
+        return [
+            'maxSiteSize' => $maxSiteSize,
+            'maxZipSize'  => $maxZipSize,
+            'maxFileSize' => is_int($maxFileSize) && $maxFileSize > 0 ? $maxFileSize : null,
+        ];
     }
 
     /**

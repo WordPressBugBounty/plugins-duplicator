@@ -17,27 +17,26 @@ use WP_Error;
  */
 class TelemetryClient
 {
-    const ROUTE_SNAPSHOT = '/snapshot';
-    const ROUTE_EVENTS   = '/events';
-    const ROUTE_NUDGES   = '/nudges';
-
-    // Wire-protocol version. Bump when the payload shape or the meaning of an
-    // existing field changes so the worker can route by version.
-    const PROTOCOL_VERSION = 6;
-
     const HTTP_TIMEOUT_SECONDS = 5;
     const HTTP_MAX_REDIRECTS   = 2;
+
+    /**
+     * Whether this site sends telemetry: always in debug mode, which only logs it, otherwise when it is allowed.
+     *
+     * @return bool
+     */
+    public static function isEnabled(): bool
+    {
+        return self::isDebugLog() || self::isAllowed();
+    }
 
     /**
      * Check the consent gate and variant-specific eligibility filters.
      *
      * @return bool
      */
-    public static function isEnabled(): bool
+    public static function isAllowed(): bool
     {
-        if (self::isDebugLog()) {
-            return true;
-        }
         if (!StatsBootstrap::isTrackingAllowed()) {
             return false;
         }
@@ -63,7 +62,7 @@ class TelemetryClient
      * shutdown handler with up to {@see HTTP_TIMEOUT_SECONDS}s of latency
      * on every user-visible request that emitted an event.
      *
-     * @param string               $route One of the ROUTE_* constants
+     * @param string               $route One of the TelemetryProtocol::ROUTE_* constants
      * @param array<string, mixed> $body  Payload (JSON-encoded)
      *
      * @return bool
@@ -113,7 +112,7 @@ class TelemetryClient
      * GET stays blocking because callers (nudge cache fetch) need the
      * response body and only run in cron context.
      *
-     * @param string               $route One of the ROUTE_* constants
+     * @param string               $route One of the TelemetryProtocol::ROUTE_* constants
      * @param array<string, mixed> $query Optional query string parameters
      *
      * @return ?array<string, mixed>
@@ -193,7 +192,7 @@ class TelemetryClient
     /**
      * Build the full worker URL for the given route.
      *
-     * @param string               $route One of the ROUTE_* constants
+     * @param string               $route One of the TelemetryProtocol::ROUTE_* constants
      * @param array<string, mixed> $query Optional RFC 3986 query values
      *
      * @return string

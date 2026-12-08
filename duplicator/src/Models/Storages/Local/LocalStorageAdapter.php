@@ -2,6 +2,7 @@
 
 namespace Duplicator\Models\Storages\Local;
 
+use Duplicator\Core\Exceptions\DupliException;
 use Duplicator\Libs\Snap\SnapIO;
 use Duplicator\Models\Storages\AbstractStorageAdapter;
 use Duplicator\Models\Storages\StoragePathInfo;
@@ -186,9 +187,9 @@ class LocalStorageAdapter extends AbstractStorageAdapter
      *
      * @param string $path The path to file.
      *
-     * @return string|false The content of file or false on failure.
+     * @return string|false The content of file, false when the path is not a file of the storage.
      */
-    public function getFileContent(string $path)
+    protected function realGetFileContent(string $path)
     {
         if (($path = $this->getFullPath($path)) == false) {
             return false;
@@ -196,7 +197,13 @@ class LocalStorageAdapter extends AbstractStorageAdapter
         if (!is_file($path)) {
             return false;
         }
-        return file_get_contents($path);
+        if (($content = SnapIO::callWithPhpErrorCapture(static fn() => file_get_contents($path))) === false) {
+            throw DupliException::fromLastError(
+                'Local storage: the file cannot be read.',
+                DupliException::CODE_STORAGE_LOCAL_IO
+            );
+        }
+        return $content;
     }
 
     /**
@@ -269,7 +276,7 @@ class LocalStorageAdapter extends AbstractStorageAdapter
      *
      * @return string[] The list of files and directories, empty array if path is invalid.
      */
-    public function scanDir(string $path, bool $files = true, bool $folders = true): array
+    protected function realScanDir(string $path, bool $files = true, bool $folders = true): array
     {
         $list = [];
         if (($fullPath = $this->getFullPath($path, true)) == false) {
@@ -281,10 +288,7 @@ class LocalStorageAdapter extends AbstractStorageAdapter
         }
         $fullPath = trailingslashit($fullPath);
 
-        foreach (scandir($fullPath) as $item) {
-            if ($item == '.' || $item == '..') {
-                continue;
-            }
+        foreach (self::readDirItems($fullPath) as $item) {
             $fullPathItem = $fullPath . $item;
 
             if (
@@ -305,7 +309,7 @@ class LocalStorageAdapter extends AbstractStorageAdapter
      *
      * @return bool True is ok, false otherwise
      */
-    public function isDirEmpty(string $path, array $filters = []): bool
+    protected function realIsDirEmpty(string $path, array $filters = []): bool
     {
         $path = trailingslashit($path);
         $path = ltrim((string) $path, '/\\');
@@ -330,10 +334,7 @@ class LocalStorageAdapter extends AbstractStorageAdapter
             }
         }
 
-        foreach (scandir($fullPath) as $item) {
-            if ($item == '.' || $item == '..') {
-                continue;
-            }
+        foreach (self::readDirItems($fullPath) as $item) {
             if (in_array($item, $normalFilters)) {
                 continue;
             }
@@ -345,6 +346,25 @@ class LocalStorageAdapter extends AbstractStorageAdapter
             return false;
         }
         return true;
+    }
+
+    /**
+     * Names of the items of a folder, without the dot entries.
+     *
+     * @param string $fullPath Full path of the folder
+     *
+     * @return string[]
+     */
+    private static function readDirItems(string $fullPath): array
+    {
+        if (($items = SnapIO::callWithPhpErrorCapture(static fn() => scandir($fullPath))) === false) {
+            throw DupliException::fromLastError(
+                'Local storage: the folder cannot be listed.',
+                DupliException::CODE_STORAGE_LOCAL_IO
+            );
+        }
+
+        return array_values(array_diff($items, ['.', '..']));
     }
 
     /**
@@ -404,7 +424,7 @@ class LocalStorageAdapter extends AbstractStorageAdapter
      * @param array<string,mixed> $generalExtraData Extra data to pass to copy function that persists across files
      *                                              during the entire transfer operation.
      *
-     * @return false|int The number of bytes that were written to the file, or false on failure.
+     * @return false|int The number of bytes that were written to the file, or false when the chunk must be tried again. A failure is raised, not returned.
      */
     protected function realCopyToStorage(
         string $sourceFile,
@@ -416,33 +436,51 @@ class LocalStorageAdapter extends AbstractStorageAdapter
         array &$generalExtraData = []
     ) {
         if (!is_file($sourceFile)) {
-            return false;
+            throw new DupliException(
+                'Local storage upload: the source file does not exist.',
+                DupliException::CODE_STORAGE_LOCAL_IO
+            );
         }
 
         if (($storageFile = $this->getFullPath($storageFile)) == false) {
-            return false;
+            throw new DupliException(
+                'Local storage: the storage path is not valid.',
+                DupliException::CODE_STORAGE_TRANSFER_FAILED
+            );
         }
 
-        if (wp_mkdir_p(dirname($storageFile)) == false) {
-            return false;
+        if (SnapIO::callWithPhpErrorCapture(static fn() => wp_mkdir_p(dirname($storageFile))) == false) {
+            throw DupliException::fromLastError(
+                'Local storage upload: the destination folder cannot be created.',
+                DupliException::CODE_STORAGE_LOCAL_IO
+            );
         }
 
         if ($offset === 0 && file_exists($storageFile)) {
-            if (unlink($storageFile) === false) {
-                return false;
+            if (SnapIO::callWithPhpErrorCapture(static fn() => unlink($storageFile)) === false) {
+                throw DupliException::fromLastError(
+                    'Local storage upload: the existing destination file cannot be removed.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
         }
 
         if ($length <= 0 || filesize($sourceFile) <= $length) {
             if (SnapIO::copy($sourceFile, $storageFile, true) === false) {
-                return false;
+                throw DupliException::fromLastError(
+                    'Local storage upload: the file cannot be copied.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
             return filesize($storageFile);
         } else {
             $fromStream = $this->getFromStream($sourceFile);
             $toStream   = $this->getToStream($storageFile);
             if (SnapIO::copyFilePart($fromStream, $toStream, $offset, $length) === false) {
-                return false;
+                throw DupliException::fromLastError(
+                    'Local storage upload: a chunk of the file cannot be copied.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
             return $length;
         }
@@ -463,7 +501,7 @@ class LocalStorageAdapter extends AbstractStorageAdapter
      * @param array<string,mixed> $generalExtraData Extra data to pass to copy function that persists across files
      *                                              during the entire transfer operation.
      *
-     * @return false|int The number of bytes that were written to the file, or false on failure.
+     * @return false|int The number of bytes that were written to the file, or false when the chunk must be tried again. A failure is raised, not returned.
      */
     public function copyFromStorage(
         string $storageFile,
@@ -475,37 +513,58 @@ class LocalStorageAdapter extends AbstractStorageAdapter
         array &$generalExtraData = []
     ) {
         if (($storageFile = $this->getFullPath($storageFile)) == false) {
-            return false;
+            throw new DupliException(
+                'Local storage: the storage path is not valid.',
+                DupliException::CODE_STORAGE_TRANSFER_FAILED
+            );
         }
 
         if (!is_file($storageFile)) {
-            return false;
+            throw new DupliException(
+                'Local storage download: the file does not exist in the storage.',
+                DupliException::CODE_STORAGE_TRANSFER_FAILED
+            );
         }
 
-        if (wp_mkdir_p(dirname($destFile)) == false) {
-            return false;
+        if (SnapIO::callWithPhpErrorCapture(static fn() => wp_mkdir_p(dirname($destFile))) == false) {
+            throw DupliException::fromLastError(
+                'Local storage download: the destination folder cannot be created.',
+                DupliException::CODE_STORAGE_LOCAL_IO
+            );
         }
 
         if ($offset === 0 && file_exists($destFile)) {
-            if (unlink($destFile) === false) {
-                return false;
+            if (SnapIO::callWithPhpErrorCapture(static fn() => unlink($destFile)) === false) {
+                throw DupliException::fromLastError(
+                    'Local storage download: the existing destination file cannot be removed.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
         }
 
         if ($offset > 0 && !@file_exists($destFile)) {
-            return false;
+            throw new DupliException(
+                'Local storage download: the partial destination file of a continued download is missing.',
+                DupliException::CODE_STORAGE_LOCAL_IO
+            );
         }
 
         if ($length <= 0 || filesize($storageFile) <= $length) {
             if (SnapIO::copy($storageFile, $destFile, true) === false) {
-                return false;
+                throw DupliException::fromLastError(
+                    'Local storage download: the file cannot be copied.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
             return filesize($destFile);
         } else {
             $fromStream = $this->getFromStream($storageFile);
             $toStream   = $this->getToStream($destFile);
             if (SnapIO::copyFilePart($fromStream, $toStream, $offset, $length) === false) {
-                return false;
+                throw DupliException::fromLastError(
+                    'Local storage download: a chunk of the file cannot be copied.',
+                    DupliException::CODE_STORAGE_LOCAL_IO
+                );
             }
             return $length;
         }

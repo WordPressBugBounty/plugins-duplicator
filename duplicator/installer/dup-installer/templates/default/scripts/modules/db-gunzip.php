@@ -75,7 +75,7 @@ use Duplicator\Libs\Snap\SnapJson;
                 DUPX.ajaxErrorDisplayHideError(result, textStatus, jqXHR);
             }, {
                 retryOnFailure: true,
-                numberOfAttempts: 2,
+                numberOfAttempts: <?php echo (int) (DUPX_Ctrl_ajax::DEPLOY_ATTEMPTS - 1); ?>,
                 delayRetryOnFailure: 5000,
                 callbackOnRetry: function(data, textStatus, jqXHR, options) {
                     retryAttempt++;

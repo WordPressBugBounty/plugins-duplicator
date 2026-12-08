@@ -21,6 +21,7 @@ use Duplicator\Package\Failure\BuildFailureRemedies;
 use Duplicator\Package\DupPackage;
 use Duplicator\Package\PackageExecutionInfo;
 use Duplicator\Package\PackageUtils;
+use Duplicator\Package\Runner;
 use Duplicator\Utils\Lock\LockUtil;
 use Duplicator\Utils\Lock\SqlLock;
 use Duplicator\Utils\Logging\DupLog;
@@ -62,6 +63,21 @@ final class AutoTuneManager
     /** @var int Seconds between outcome lock attempts */
     const OUTCOME_LOCK_RETRY_DELAY = 5;
 
+    /** @var string Advancement outcome: the transition ran under the lock, a failed one closes the session as an error */
+    private const ADVANCE_APPLIED = 'applied';
+
+    /** @var string Advancement outcome: another process held the lock */
+    private const ADVANCE_LOCK_BUSY = 'lock_busy';
+
+    /** @var string Advancement outcome: the lock could not be acquired because of a database error */
+    private const ADVANCE_LOCK_ERROR = 'lock_error';
+
+    /** @var string Advancement outcome: no session was running, or it ended before the lock was acquired */
+    private const ADVANCE_NOT_RUNNING = 'not_running';
+
+    /** @var string Advancement outcome: the recording step declined the transition */
+    private const ADVANCE_NOT_RECORDED = 'not_recorded';
+
     const STOP_SUCCESS              = 'success';
     const STOP_FAILURE_NOT_TUNABLE  = 'failure_not_tunable';
     const STOP_CANDIDATES_EXHAUSTED = 'candidates_exhausted';
@@ -101,7 +117,7 @@ final class AutoTuneManager
             self::ATTEMPT_RECORD_PRIORITY,
             1
         );
-        add_action('duplicator_runner_pre_process', [self::class, 'checkAndAdvance']);
+        Runner::addPreProcessHook([self::class, 'checkAndAdvance']);
         // AutoTune results depend on the host: after a migration or a restore AutoTune starts from the never-run state
         add_action(MigrationMng::HOOK_FIRST_LOGIN_AFTER_INSTALL, function (MigrateData $migrationData): void {
             AutoTuneSessionEntity::getInstance()->reset();
@@ -132,7 +148,7 @@ final class AutoTuneManager
         }
 
         try {
-            $session = AutoTuneSessionEntity::reloadInstance();
+            $session = AutoTuneSessionEntity::loadUnderLock();
             if ($session->isRunning()) {
                 throw self::conflict(__('An AutoTune session is already running.', 'duplicator'));
             }
@@ -146,7 +162,7 @@ final class AutoTuneManager
                 $requirementMessages[] = wp_strip_all_tags($requirement->getFailMessage());
             }
             if ($requirementMessages !== []) {
-                throw new Exception(implode("\n", $requirementMessages));
+                throw self::unavailable(implode("\n", $requirementMessages));
             }
 
             $userExcludedValues ??= AutoTuneDetector::getDefaultExcludedValues();
@@ -161,7 +177,7 @@ final class AutoTuneManager
 
             $startConfig = AutoTuneDetector::computeStartingConfig($pickExclusions);
             if ($startConfig === null) {
-                throw new Exception(
+                throw self::unavailable(
                     __('No usable build configuration is available on this server. Review the backup settings.', 'duplicator')
                 );
             }
@@ -210,25 +226,39 @@ final class AutoTuneManager
 
     /**
      * Abort the running session and cancel its test Backup.
+     * Refused when the stop cannot be recorded: a conflict when no session is
+     * running or another process holds the lock, so the caller can retry.
      *
      * @return void
      */
     public static function abort(): void
     {
-        if (!AutoTuneSessionEntity::getInstance()->isRunning()) {
-            throw self::conflict(__('No AutoTune session is running.', 'duplicator'));
-        }
-
-        self::recordAndAdvance(function (AutoTuneSessionEntity $session): bool {
+        $outcome = self::recordAndAdvance(function (AutoTuneSessionEntity $session): bool {
             DupLog::infoTrace('AUTOTUNE: session ABORT | requested by the user');
-            $session->requestStop(
-                AutoTuneSessionEntity::STATUS_ABORTED,
-                self::STOP_USER_ABORT,
-                __('Session aborted by the user.', 'duplicator')
-            );
-            self::cancelRunningPackage($session);
+            if ($session->hasPendingStop()) {
+                // The session is already stopping: the pending stop stands.
+                DupLog::infoTrace('AUTOTUNE: session ABORT | a stop is already pending');
+            } else {
+                $session->requestStop(
+                    AutoTuneSessionEntity::STATUS_ABORTED,
+                    self::STOP_USER_ABORT,
+                    __('Session aborted by the user.', 'duplicator')
+                );
+            }
+            self::cancelRunningPackage($session, true);
             return true;
         });
+
+        switch ($outcome) {
+            case self::ADVANCE_NOT_RUNNING:
+                throw self::conflict(__('No AutoTune session is running.', 'duplicator'));
+            case self::ADVANCE_LOCK_BUSY:
+                throw self::conflict(__('AutoTune is being updated by another process.', 'duplicator'));
+            case self::ADVANCE_LOCK_ERROR:
+                throw new Exception(__('AutoTune could not lock its session. Check the backup log for details.', 'duplicator'));
+            default:
+                return;
+        }
     }
 
     /**
@@ -270,19 +300,19 @@ final class AutoTuneManager
      * Run the optional recording step and the session advancement atomically,
      * on the fresh session state, under the advancement lock.
      *
-     * The reload after the lock is mandatory: the cached singleton may predate
+     * Reading the session again after the lock is mandatory: the cached singleton may predate
      * changes saved by other processes (the lock serializes the writers, it
      * does not refresh their in-process copies), and advancing a stale copy
      * would overwrite the persisted attempts.
      *
      * @param ?callable(AutoTuneSessionEntity): bool $recordStep Attempt outcome recording, applied to the fresh session
      *
-     * @return void
+     * @return string Outcome, one of the ADVANCE_* constants
      */
-    private static function recordAndAdvance(?callable $recordStep): void
+    private static function recordAndAdvance(?callable $recordStep): string
     {
         if (!AutoTuneSessionEntity::getInstance()->isRunning()) {
-            return;
+            return self::ADVANCE_NOT_RUNNING;
         }
 
         $lock = self::createLock();
@@ -299,34 +329,36 @@ final class AutoTuneManager
         if (!$lock->isLocked()) {
             if ($lock->getStatus() === SqlLock::STATUS_BUSY) {
                 DupLog::infoTrace('AUTOTUNE: advance SKIP | lock busy');
-            } else {
-                DupLog::infoTrace(
-                    'AUTOTUNE: advance SKIP | lock error | '
-                    . ($lock->getLastLockError() ?? 'unknown SQL lock failure')
-                );
+                return self::ADVANCE_LOCK_BUSY;
             }
-            return;
+            DupLog::infoTrace(
+                'AUTOTUNE: advance SKIP | lock error | '
+                . ($lock->getLastLockError() ?? 'unknown SQL lock failure')
+            );
+            return self::ADVANCE_LOCK_ERROR;
         }
 
         try {
-            $session = AutoTuneSessionEntity::reloadInstance();
+            $session = AutoTuneSessionEntity::loadUnderLock();
             if (!$session->isRunning()) {
                 DupLog::infoTrace(sprintf(
                     'AUTOTUNE: advance SKIP | session already terminal (status %d)',
                     $session->getStatus()
                 ));
-                return;
+                return self::ADVANCE_NOT_RUNNING;
             }
 
             if ($recordStep !== null && !$recordStep($session)) {
-                return;
+                return self::ADVANCE_NOT_RECORDED;
             }
             self::advance($session);
+            return self::ADVANCE_APPLIED;
         } catch (Throwable $e) {
             DupLog::infoTraceException($e, 'AUTOTUNE: transition FAILED');
             if (isset($session) && $session->isRunning()) {
                 self::closeAfterError($session, $e, self::STOP_UNEXPECTED_ERROR);
             }
+            return self::ADVANCE_APPLIED;
         } finally {
             $lock->unlock();
         }
@@ -1013,6 +1045,30 @@ final class AutoTuneManager
     }
 
     /**
+     * A start refusal caused by this site or server: the same request fails until its cause is fixed
+     *
+     * @param string $message Translated refusal message
+     *
+     * @return DupliException
+     */
+    private static function unavailable(string $message): DupliException
+    {
+        return new DupliException($message, DupliException::CODE_AUTOTUNE_UNAVAILABLE, $message);
+    }
+
+    /**
+     * Whether a start failure is a refusal caused by this site or server, as opposed to a conflict or an unexpected failure
+     *
+     * @param Throwable $error The failure
+     *
+     * @return bool
+     */
+    public static function isUnavailable(Throwable $error): bool
+    {
+        return $error instanceof DupliException && $error->getCode() === DupliException::CODE_AUTOTUNE_UNAVAILABLE;
+    }
+
+    /**
      * Whether a start or abort failure is a conflict refusal
      *
      * @param Throwable $error The failure
@@ -1033,11 +1089,12 @@ final class AutoTuneManager
     /**
      * Queue cancellation for the active AutoTune Backup.
      *
-     * @param AutoTuneSessionEntity $session Running session
+     * @param AutoTuneSessionEntity $session    Running session
+     * @param bool                  $logRequest Log it as the current user's cancel request
      *
      * @return void
      */
-    private static function cancelRunningPackage(AutoTuneSessionEntity $session): void
+    private static function cancelRunningPackage(AutoTuneSessionEntity $session, bool $logRequest = false): void
     {
         $packageId = $session->getRunningPackageId();
         if ($packageId <= 0) {
@@ -1046,7 +1103,7 @@ final class AutoTuneManager
 
         $package = DupPackage::getById($packageId);
         if ($package instanceof AbstractPackage) {
-            $package->setForCancel();
+            $package->setForCancel($logRequest);
         }
     }
 

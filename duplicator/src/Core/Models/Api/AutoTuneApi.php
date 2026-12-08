@@ -19,7 +19,9 @@ use Duplicator\Package\AutoTune\AutoTuneManager;
 use Duplicator\Package\AutoTune\AutoTuneSessionEntity;
 use Duplicator\Package\ClientSideKick;
 use Duplicator\Package\PackageUtils;
+use Duplicator\Utils\Logging\DupLog;
 use Exception;
+use Throwable;
 use WP_Error;
 
 /**
@@ -57,7 +59,7 @@ class AutoTuneApi
      */
     public function getStatus(): array
     {
-        $session  = AutoTuneSessionEntity::reloadInstance();
+        $session  = AutoTuneSessionEntity::getInstance();
         $attempts = [];
         foreach ($session->getAttempts() as $index => $attempt) {
             $attempts[] = [
@@ -109,12 +111,21 @@ class AutoTuneApi
 
         try {
             AutoTuneManager::start();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             if (AutoTuneManager::isConflict($e)) {
                 return new WP_Error('duplicator_backup_conflict', $e->getMessage(), ['status' => 409]);
             }
-            // Unmet backup requirements or no usable build configuration on this host
-            return new WP_Error('duplicator_backup_unavailable', $e->getMessage(), ['status' => 403]);
+            if (AutoTuneManager::isUnavailable($e)) {
+                // Unmet backup requirements or no usable build configuration on this host
+                return new WP_Error('duplicator_backup_unavailable', $e->getMessage(), ['status' => 403]);
+            }
+            // A lock-engine error or any other failure: the detail stays in the logs
+            DupLog::infoTraceException($e, 'AutoTune API: unexpected start failure.');
+            return new WP_Error(
+                'duplicator_backup_failed',
+                __('AutoTune could not start. Check the Duplicator logs for details.', 'duplicator'),
+                ['status' => 500]
+            );
         }
 
         return $this->getStatus();

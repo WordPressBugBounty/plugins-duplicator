@@ -2,6 +2,10 @@
 
 namespace Duplicator\Package;
 
+use Duplicator\Core\Exceptions\DupliException;
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryActions;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryEvents;
 use DateTime;
 use Duplicator\Core\CapMng;
 use Duplicator\Core\Options\OptionsManager;
@@ -26,6 +30,7 @@ use Duplicator\Models\ActivityLog\LogEventOrphanCleanup;
 use Duplicator\Models\ActivityLog\LogUtils;
 use Duplicator\Models\FixesEntity;
 use Duplicator\Models\Storages\AbstractStorageEntity;
+use Duplicator\Models\Storages\Local\DefaultLocalStorage;
 use Duplicator\Models\Storages\StoragesUtil;
 use WP_Error;
 
@@ -154,6 +159,32 @@ class PackageUtils
      * @return true|WP_Error
      */
     public static function startManualTransfer(int $packageId, array $storageIds, bool $isDownload = false)
+    {
+        return TelemetryActions::trackRequest(
+            'backup.transfer',
+            static function () use ($storageIds, $isDownload): array {
+                $types = array_map([TelemetryEvents::class, 'storageTypeName'], array_map('intval', $storageIds));
+                // The Backup on the site server is in the default local storage
+                $site = [DefaultLocalStorage::getStypeSlug()];
+                return [
+                    'from_storage' => $isDownload ? $types : $site,
+                    'to_storage'   => $isDownload ? $site : $types,
+                ];
+            },
+            fn() => self::runManualTransfer($packageId, $storageIds, $isDownload)
+        );
+    }
+
+    /**
+     * Validate and start a manual transfer
+     *
+     * @param int   $packageId  Backup id
+     * @param int[] $storageIds Destination storage ids
+     * @param bool  $isDownload True to download the Backup from the storages instead
+     *
+     * @return true|WP_Error
+     */
+    private static function runManualTransfer(int $packageId, array $storageIds, bool $isDownload)
     {
         $running = self::getRunningTransferError($packageId);
         if ($running !== null) {
@@ -800,6 +831,20 @@ class PackageUtils
      */
     public static function purgeOrphanedPackageFiles(): array
     {
+        return ActionTracker::runChecked(
+            'tools.purge_orphans',
+            fn(): array => self::runPurgeOrphanedPackageFiles(),
+            fn(array $files): ?DupliException => in_array(false, $files, true) ? new DupliException('Unable to delete orphaned files') : null
+        );
+    }
+
+    /**
+     * Delete the orphaned Backup files
+     *
+     * @return array<string,bool> Whether each orphaned file, by full path, was deleted
+     */
+    private static function runPurgeOrphanedPackageFiles(): array
+    {
         $result       = [];
         $deletedFiles = [];
         $totalSize    = 0;
@@ -830,6 +875,26 @@ class PackageUtils
      * @return ?bool Whether the folder was emptied, null when the process lock is busy or unavailable
      */
     public static function tmpCleanupAllLocked(): ?bool
+    {
+        return ActionTracker::runChecked(
+            'tools.clean_temp',
+            fn(): ?bool => self::runTmpCleanupAllLocked(),
+            static function (?bool $result): ?DupliException {
+                if ($result === null) {
+                    // A busy lock refuses the request
+                    return new DupliException('Process lock busy', DupliException::CODE_INVALID_REQUEST);
+                }
+                return $result ? null : new DupliException('Unable to empty the temporary folder');
+            }
+        );
+    }
+
+    /**
+     * Empty the temporary folder under the process lock
+     *
+     * @return ?bool Whether the folder was emptied, null when the process lock is busy or unavailable
+     */
+    private static function runTmpCleanupAllLocked(): ?bool
     {
         if (!LockUtil::lockProcess()) {
             DupLog::infoTrace('Full temporary cleanup skipped because the process lock is busy or unavailable.');

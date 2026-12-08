@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Duplicator\Addons\AiReadyAddon;
 
+use Duplicator\Core\Requester;
 use Duplicator\Models\ActivityLog\AbstractLogEvent;
 use WP_Application_Passwords;
 
@@ -63,7 +64,7 @@ final class AbilityRegistration
     private static function recordVia(callable $execute): callable
     {
         return static function ($input = null) use ($execute) {
-            AbstractLogEvent::setCurrentVia(AbilitiesRegistrar::REQUESTER, self::getClientName());
+            AbstractLogEvent::setCurrentVia(Requester::TYPE_ABILITY, self::getClientName());
             try {
                 return $execute($input);
             } finally {

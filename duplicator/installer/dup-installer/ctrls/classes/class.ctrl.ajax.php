@@ -17,6 +17,7 @@ use Duplicator\Installer\Core\Params\PrmMng;
 use Duplicator\Installer\Core\Security;
 use Duplicator\Installer\Utils\Log\Log;
 use Duplicator\Installer\Utils\SecureCsrf;
+use Duplicator\Installer\Utils\Telemetry\InstallTelemetry;
 use Duplicator\Installer\Utils\Tests\WP\TestsExecuter;
 use Duplicator\Libs\Snap\SnapJson;
 use Duplicator\Libs\Snap\SnapString;
@@ -32,6 +33,10 @@ final class DUPX_Ctrl_ajax
     const AJAX_NAME                        = 'ajax_request';
     const ACTION_NAME                      = 'ajax_action';
     const TOKEN_NAME                       = 'ajax_csrf_token';
+
+    /** @var int Attempts of a deploy action the installer page makes before it shows the error: the first one and its automatic retries */
+    const DEPLOY_ATTEMPTS = 3;
+
     // ACCEPTED ACTIONS
     const ACTION_INITPASS_CHECK         = 'initpass';
     const ACTION_PROCEED_CONFIRM_DIALOG = 'proceed_confirm_dialog';
@@ -159,7 +164,8 @@ final class DUPX_Ctrl_ajax
     }
 
     /**
-     * Run an installer action, for the AJAX controller and the command line installer
+     * Run an installer action, for the AJAX controller and the command line installer; the telemetry of the
+     * installation follows its steps
      *
      * @param string $action action name
      *
@@ -167,9 +173,31 @@ final class DUPX_Ctrl_ajax
      */
     public static function actions(?string $action)
     {
-        $actionData = null;
-
         self::debugAjaxCallSleep();
+
+        $telemetry = InstallTelemetry::getInstance();
+        $telemetry->beforeAction((string) $action);
+        try {
+            $actionData = self::runAction($action);
+        } catch (Throwable $e) {
+            $telemetry->afterFailure((string) $action, $e);
+            throw $e;
+        }
+        $telemetry->afterSuccess((string) $action, $actionData);
+
+        return $actionData;
+    }
+
+    /**
+     * Run an installer action
+     *
+     * @param string $action action name
+     *
+     * @return mixed
+     */
+    private static function runAction(?string $action)
+    {
+        $actionData = null;
 
         switch ($action) {
             case self::ACTION_PWD_CHECK:

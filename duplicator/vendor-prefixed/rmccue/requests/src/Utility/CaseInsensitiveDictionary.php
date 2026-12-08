@@ -48,6 +48,9 @@ class CaseInsensitiveDictionary implements ArrayAccess, IteratorAggregate
         if (is_string($offset)) {
             $offset = strtolower($offset);
         }
+        if ($offset === null) {
+            $offset = '';
+        }
         return isset($this->data[$offset]);
     }
     /**
@@ -61,6 +64,9 @@ class CaseInsensitiveDictionary implements ArrayAccess, IteratorAggregate
     {
         if (is_string($offset)) {
             $offset = strtolower($offset);
+        }
+        if ($offset === null) {
+            $offset = '';
         }
         if (!isset($this->data[$offset])) {
             return null;
@@ -96,6 +102,9 @@ class CaseInsensitiveDictionary implements ArrayAccess, IteratorAggregate
     {
         if (is_string($offset)) {
             $offset = strtolower($offset);
+        }
+        if ($offset === null) {
+            $offset = '';
         }
         unset($this->data[$offset]);
     }

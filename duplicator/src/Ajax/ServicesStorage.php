@@ -11,11 +11,15 @@ use Duplicator\Core\CapMng;
 use Duplicator\Core\Controllers\ControllersManager;
 use Duplicator\Libs\Snap\SnapLog;
 use Duplicator\Libs\Snap\SnapUtil;
+use Duplicator\Models\ActivityLog\AbstractLogEventEntityChange;
 use Duplicator\Models\Storages\AbstractStorageEntity;
 use Duplicator\Models\Storages\StorageAuthInterface;
 use Duplicator\Models\Storages\UnknownStorage;
 use Duplicator\Package\AbstractPackage;
 use Duplicator\Utils\Logging\ErrorHandler;
+use Duplicator\Core\Exceptions\DupliException;
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryActions;
 use Exception;
 
 class ServicesStorage extends AbstractAjaxService
@@ -80,14 +84,22 @@ class ServicesStorage extends AbstractAjaxService
             throw new Exception(__("Invalid Request.", 'duplicator'));
         }
 
+        if ($action !== self::STORAGE_BULK_DELETE) {
+            throw new Exception("Invalid action.");
+        }
+
+        // Each storage removed is one deletion, as through the entity API
         foreach ($storageIDs as $id) {
-            switch ($action) {
-                case self::STORAGE_BULK_DELETE:
-                    AbstractStorageEntity::deleteById($id);
-                    break;
-                default:
-                    throw new Exception("Invalid action.");
+            if (($storage = AbstractStorageEntity::getById($id)) === false) {
+                continue;
             }
+            ActionTracker::runChecked(
+                'storage.delete',
+                fn(): bool => $storage->delete(),
+                fn(bool $deleted): ?DupliException => $deleted ? null : new DupliException('Unable to delete storage'),
+                fn(): array => TelemetryActions::storageParams($storage),
+                $storage
+            );
         }
 
         return ['success' => true];
@@ -241,9 +253,18 @@ class ServicesStorage extends AbstractAjaxService
             return $result;
         }
 
-        if ($storage->authorizeFromRequest($result['message'])) {
+        $action = $storage->getId() <= 0 ? AbstractLogEventEntityChange::ACTION_CREATE : AbstractLogEventEntityChange::ACTION_CONNECT;
+        if (!$storage->authorizeFromRequest($result['message'])) {
+            TelemetryActions::failEntityChange($action, $storage, 'Storage authorization refused', DupliException::CODE_STORAGE_AUTH);
+        } else {
             if (($result['success'] = $storage->save()) == false) {
                 $result['message'] = __('Failed to update storage', 'duplicator');
+                TelemetryActions::failEntityChange($action, $storage, 'Failed to update storage');
+            } else {
+                AbstractLogEventEntityChange::record(
+                    $action,
+                    $storage
+                );
             }
         }
 
@@ -309,10 +330,16 @@ class ServicesStorage extends AbstractAjaxService
             return $result;
         }
 
+        $wasAuthorized = $storage->isAuthorized();
         if ($storage->revokeAuthorization($result['message'])) {
             if (($result['success'] = $storage->save()) == false) {
                 $result['message'] = __('Failed to update storage', 'duplicator');
+                TelemetryActions::failEntityChange(AbstractLogEventEntityChange::ACTION_DISCONNECT, $storage, 'Failed to update storage');
             }
+        }
+        // A failed remote revoke can still disconnect the storage, so the state decides, not the result
+        if ($wasAuthorized && !$storage->isAuthorized()) {
+            AbstractLogEventEntityChange::record(AbstractLogEventEntityChange::ACTION_DISCONNECT, $storage);
         }
 
         // Build redirect URL based on current page context

@@ -195,7 +195,10 @@ class BootstrapView
                 <td>Archive Size:</td>
                 <td>
                     <b>Expected Size:</b> <?php echo BootstrapUtils::readableByteSize($this->boot->archiveExpectedSize); ?>  &nbsp;
-                    <b>Actual Size:</b>   <?php echo BootstrapUtils::readableByteSize($this->boot->archiveActualSize); ?>
+                    <b>Actual Size:</b>   <?php echo BootstrapUtils::readableByteSize($this->boot->archiveActualSize); ?>  &nbsp;
+                    <?php if ($this->boot->archiveExpectedSize > 0 && $this->boot->archiveActualSize > 0) { ?>
+                        <?php echo $this->boot->isArchiveSizeTooSmall() ? '<i class="fail">Too small</i>' : '<i class="pass">Good</i>'; ?>
+                    <?php } ?>
                 </td>
             </tr>
             <tr>
@@ -207,15 +210,17 @@ class BootstrapView
                 </td>
             </tr>
         </table>
-        <br/><br/>
-        <div style="font-size:11px">
-            Please Note: ZipArchive or ShellExec Unzip will need to be enabled for the installer to
-            run automatically otherwise a manual extraction
-            will need to be performed. In order to run the installer manually follow the instructions to
-            <a href='https://duplicator.com/knowledge-base/how-to-handle-various-install-scenarios' target='_blank'>
-                manually extract
-            </a> before running the installer.
-        </div>
+        <?php if ($this->boot->isZip()) { ?>
+            <br/><br/>
+            <div style="font-size:11px">
+                Please Note: ZipArchive or ShellExec Unzip will need to be enabled for the installer to
+                run automatically otherwise a manual extraction
+                will need to be performed. In order to run the installer manually follow the instructions to
+                <a href='https://duplicator.com/knowledge-base/how-to-handle-various-install-scenarios' target='_blank'>
+                    manually extract
+                </a> before running the installer.
+            </div>
+        <?php } ?>
         <script>
             function AutoFresh() {
                 document.getElementById('error-form').submit();

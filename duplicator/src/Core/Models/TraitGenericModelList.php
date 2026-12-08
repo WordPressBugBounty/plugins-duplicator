@@ -17,7 +17,7 @@ trait TraitGenericModelList
      *
      * @param int $id entity id
      *
-     * @return static|false Return entity istance or false on failure
+     * @return static|false Return entity istance, false if it doesn't exist or on failure
      */
     public static function getById($id)
     {
@@ -36,7 +36,11 @@ trait TraitGenericModelList
                 $id
             );
             if (($row = $wpdb->get_row($query, ARRAY_A)) === null) {
-                throw new Exception('Error getting row by id: ' . $id);
+                if ($wpdb->last_error === '') {
+                    // A missing row is a normal case, such as a reference to a deleted entity
+                    return false;
+                }
+                throw new Exception('Error getting row by id: ' . $id . ', error: ' . $wpdb->last_error);
             }
 
             $result = static::getModelFromRow($row);

@@ -1,6 +1,9 @@
 <?php
 
 defined('ABSPATH') || defined('DUPXABSPATH') || exit;
+
+use Duplicator\Installer\Utils\Log\Log;
+
 //This class is called through both the router.php and main.installer.php
 //Full Path: {DUPX_INIT}/api/
 require_once("class.cpnl.base.php");
@@ -102,16 +105,16 @@ class DUPX_cPanel_Controller
      */
     public function get_setup_data($token): array
     {
-        $data = [];
+        $defaults = [
+            'valid_host'   => false,
+            'valid_user'   => false,
+            'is_prefix_on' => false,
+            'dbinfo'       => null,
+            'dbusers'      => null,
+        ];
         $host = $this->connect($token);
-        $data['valid_host'] = false;
-        $data['valid_user'] = false;
-        $data['is_prefix_on'] = false;
-        $data['dbinfo'] = null;
-        $data['dbusers'] = null;
         try {
-            $data = [];
-            $host = $this->connect($token);
+            $data = $defaults;
             $data['valid_host'] = $this->is_host_active($host->url);
             $data['is_prefix_on'] = $this->is_prefix_on($token);
         //Try two calls just in case
@@ -127,15 +130,32 @@ class DUPX_cPanel_Controller
 
             //DB NAMES/USRERS
             $obj = json_decode($this->api->api2_query($host->user, "MysqlFE", "getalldbsinfo"));
-            $obj_dbs = $obj->cpanelresult->data ?? null;
-            $data['dbinfo'] = ($obj_dbs != null && count($obj_dbs) >= 1) ? $obj_dbs : null;
+            $data['dbinfo'] = self::getResultList($obj->cpanelresult->data ?? null);
             $obj = json_decode($this->api->api2_query($host->user, "MysqlFE", "listusers"));
-            $obj_dbusers = $obj->cpanelresult->data ?? null;
-            $data['dbusers'] = ($obj_dbusers != null && count($obj_dbusers) >= 1) ? $obj_dbusers : null;
+            $data['dbusers'] = self::getResultList($obj->cpanelresult->data ?? null);
             return $data;
-        } catch (Exception $ex) {
-            return $data;
+        } catch (Throwable $e) {
+            Log::logException($e, Log::LV_DEFAULT, 'CPANEL GET SETUP DATA ERROR: ');
+            return $defaults;
         }
+    }
+
+    /**
+     * Get the entries of a list returned by the cPanel API, which can be a JSON array or a JSON object
+     *
+     * @param mixed $list The decoded data of the cPanel result
+     *
+     * @return ?mixed[] The entries of the list, null when it is empty or not a list
+     */
+    public static function getResultList($list): ?array
+    {
+        if (is_object($list)) {
+            $list = get_object_vars($list);
+        }
+        if (!is_array($list) || count($list) === 0) {
+            return null;
+        }
+        return array_values($list);
     }
 
     /**

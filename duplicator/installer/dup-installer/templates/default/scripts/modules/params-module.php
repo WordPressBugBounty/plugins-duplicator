@@ -136,9 +136,9 @@ $paramsManager = PrmMng::getInstance();
         let setParamToken = <?php echo SnapJson::jsonEncode(DUPX_Ctrl_ajax::generateToken(DUPX_Ctrl_ajax::ACTION_SET_PARAMS_S3)); ?>;
 
         //Validation
-        var wp_username = $.trim($("#" + wpUserNameInputId).val()).length || 0;
-        var wp_password = $.trim($("#" + wpPwdInputId).val()).length || 0;
-        var wp_mail = $.trim($("#" + wpMailInputId).val()).length || 0;
+        var wp_username = String($("#" + wpUserNameInputId).val() || '').trim().length;
+        var wp_password = String($("#" + wpPwdInputId).val() || '').trim().length;
+        var wp_mail = String($("#" + wpMailInputId).val() || '').trim().length;
 
         if (wp_username >= 1) {
             if (wp_username < 4) {

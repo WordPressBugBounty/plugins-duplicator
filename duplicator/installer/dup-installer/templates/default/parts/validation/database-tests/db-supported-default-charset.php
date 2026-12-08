@@ -23,16 +23,16 @@ $statusClass = ($testResult === DUPX_Validation_abstract_item::LV_FAIL || !$char
 <p class="<?php echo $statusClass; ?>">
     <?php if ($testResult === DUPX_Validation_abstract_item::LV_FAIL) { ?>
         It is not possible to read the list of available charsets in the database.<br>
-        Message: <?php echo $errorMessage; ?>
+        Message: <?php echo DUPX_U::esc_html($errorMessage); ?>
     <?php } elseif (!$charsetOk) { ?>
-        This server's database does not support the source site's character set [<b><?php echo $sourceCharset; ?></b>], 
-        so the installer is going to use default character [<b><?php echo $usedCharset; ?></b>].
+        This server's database does not support the source site's character set [<b><?php echo DUPX_U::esc_html($sourceCharset); ?></b>], 
+        so the installer is going to use default character [<b><?php echo DUPX_U::esc_html($usedCharset); ?></b>].
     <?php } elseif (!$collateOk) { ?>
-        This server's database does not support the source site's collate [<b><?php echo $sourceCollate; ?></b>], 
-        so the installer is going to use default collate of current charset [<b><?php echo $usedCollate; ?></b>].
+        This server's database does not support the source site's collate [<b><?php echo DUPX_U::esc_html($sourceCollate); ?></b>], 
+        so the installer is going to use default collate of current charset [<b><?php echo DUPX_U::esc_html($usedCollate); ?></b>].
     <?php } else { ?>
-        The current server supports the source site's charset [<b><?php echo $sourceCharset; ?></b>] 
-        and Collate [<b><?php echo empty($sourceCollate) ? 'default' : $sourceCollate; ?></b>] 
+        The current server supports the source site's charset [<b><?php echo DUPX_U::esc_html($sourceCharset); ?></b>] 
+        and Collate [<b><?php echo empty($sourceCollate) ? 'default' : DUPX_U::esc_html($sourceCollate); ?></b>] 
         (set in the wp-config file).<br>
     <?php } ?>
 </p>
@@ -40,8 +40,8 @@ $statusClass = ($testResult === DUPX_Validation_abstract_item::LV_FAIL || !$char
 <div class="sub-title">DETAILS</div>
 <p>
     <i>Settings used in the current installation</i><br>
-    <i>DB_CHARSET = <b><?php echo $usedCharset; ?></b></i><br>
-    <i>DB_COLLATE = <b><?php echo $usedCollate; ?></b></i>
+    <i>DB_CHARSET = <b><?php echo DUPX_U::esc_html($usedCharset); ?></b></i><br>
+    <i>DB_COLLATE = <b><?php echo DUPX_U::esc_html($usedCollate); ?></b></i>
 <p>
 <p>
     DB_CHARSET and DB_COLLATE are set in wp-config.php 

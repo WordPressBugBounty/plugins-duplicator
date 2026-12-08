@@ -101,7 +101,7 @@ $paramsManager = PrmMng::getInstance();
                 },
                 {
                     retryOnFailure: true,
-                    numberOfAttempts: 2,
+                    numberOfAttempts: <?php echo (int) (DUPX_Ctrl_ajax::DEPLOY_ATTEMPTS - 1); ?>,
                     delayRetryOnFailure: 5000,
                     callbackOnRetry: function (data, textStatus, jqXHR, options) {
                         retryAttemp++;

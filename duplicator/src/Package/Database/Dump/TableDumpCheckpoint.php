@@ -205,14 +205,21 @@ final class TableDumpCheckpoint
     /**
      * Remove the store file of a checkpoint and its recovery backup
      *
+     * Best-effort: a leftover temporary file must not fail the build.
+     *
      * @param string $storeFile store file path
      *
      * @return void
      */
     public static function removeStoreFile(string $storeFile): void
     {
-        SnapIO::rm($storeFile);
-        SnapIO::rm($storeFile . self::BACKUP_POSTFIX);
+        foreach ([$storeFile, $storeFile . self::BACKUP_POSTFIX] as $path) {
+            try {
+                SnapIO::rm($path);
+            } catch (Exception $e) {
+                DupLog::traceError('Could not remove database progress file: ' . $e->getMessage());
+            }
+        }
     }
 
     /**

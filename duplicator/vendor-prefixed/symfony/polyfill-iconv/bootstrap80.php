@@ -114,7 +114,7 @@ if (\extension_loaded('mbstring')) {
     if (!\function_exists('iconv_substr') && !\function_exists('VendorDuplicator\iconv_substr')) {
         function iconv_substr(?string $string, ?int $offset, ?int $length = null, ?string $encoding = null): string|false
         {
-            return p\Iconv::iconv_substr((string) $string, (string) $offset, $length, $encoding);
+            return p\Iconv::iconv_substr((string) $string, (string) $offset, $length ?? 2147483647, $encoding);
         }
     }
     if (!\function_exists('iconv_mime_decode') && !\function_exists('VendorDuplicator\iconv_mime_decode')) {

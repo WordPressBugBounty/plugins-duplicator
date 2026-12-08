@@ -49,8 +49,6 @@ class DupCloudAddon extends AbstractAddonCore
         add_action('duplicator_transfer_cancelled', [self::class, 'cancelUpload'], 10, 1);
         add_action('duplicator_transfer_failed', [self::class, 'markUploadAsFailed'], 10, 1);
         add_filter('duplicator_validate_upload_info_data', [self::class, 'validateUploadInfoData'], 10, 4);
-        add_filter('duplicator_telemetry_storage_metrics', [self::class, 'getStorageUsageStats'], 10, 2);
-        add_filter('duplicator_telemetry_event_fields', [self::class, 'addTelemetryEventFields'], 10, 4);
 
         add_action('duplicator_backups_page_header_after', [self::class, 'backupsPageHeaderAfter'], 10, 0);
         add_filter('duplicator_admin_notice_dismiss', [self::class, 'handleNoticeDismiss'], 10, 2);
@@ -360,55 +358,6 @@ class DupCloudAddon extends AbstractAddonCore
             return self::getAddonPath() . '/template/' . $slugTpl . '.php';
         }
         return $path;
-    }
-
-    /**
-     * Get storage usage stats
-     *
-     * @param array<string,int>        $storageNums Storages num
-     * @param ?AbstractStorageEntity[] $storages    Preloaded storages
-     *
-     * @return array<string,int>
-     */
-    public static function getStorageUsageStats($storageNums, $storages = null)
-    {
-        if (!is_array($storages)) {
-            $storages = AbstractStorageEntity::getAll();
-            $storages = is_array($storages) ? $storages : [];
-        }
-
-        $storageNums['storages_dupcloud_count'] = 0;
-
-        foreach ($storages as $storage) {
-            if ($storage->getStype() === DupCloudStorage::getSType()) {
-                $storageNums['storages_dupcloud_count']++;
-            }
-        }
-
-        return $storageNums;
-    }
-
-    /**
-     * Add the Duplicator Cloud wire name to storage-transfer telemetry.
-     *
-     * @param array<string,mixed> $fields    Event fields
-     * @param string              $eventType Event family
-     * @param string              $_subType  Event subtype
-     * @param mixed               $context   Event source object
-     *
-     * @return array<string,mixed>
-     */
-    public static function addTelemetryEventFields(array $fields, string $eventType, string $_subType, $context): array
-    {
-        if (
-            $eventType === 'storage_transfer' &&
-            $context instanceof UploadInfo &&
-            $context->getStorage()::getSType() === DupCloudStorage::getSType()
-        ) {
-            $fields['storage_type'] = 'dupcloud';
-        }
-
-        return $fields;
     }
 
     /**

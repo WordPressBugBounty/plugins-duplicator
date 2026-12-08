@@ -1572,13 +1572,22 @@ INDEXPHP;
     /**
      * Get real path of readlink
      *
-     * @param string $link Path to the symbolic link
+     * @param string $link Path to the symbolic link or Windows directory junction
      *
      * @return false|string The resolved path
      */
     public static function readlinkReal($link)
     {
-        if (!is_link($link) || ($target = readlink($link)) === false) {
+        if (!is_link($link)) {
+            return self::isDirJunction($link) ? realpath($link) : false;
+        }
+
+        if (!function_exists('readlink')) {
+            // Hosts can disable readlink(): realpath() follows the link to the same final target
+            return realpath($link);
+        }
+
+        if (($target = readlink($link)) === false) {
             return false;
         }
 
@@ -1600,6 +1609,27 @@ INDEXPHP;
         }
 
         return realpath($target);
+    }
+
+    /**
+     * Check if the path is a Windows directory junction (mklink /J)
+     *
+     * PHP on Windows gives a junction no file type, so is_link() is false for it.
+     * Since PHP 8.1, is_file() and is_dir() are false too after is_link() on the same path.
+     *
+     * @param string $path Path to check
+     *
+     * @return bool
+     */
+    public static function isDirJunction(string $path): bool
+    {
+        if (!SnapServer::isWindows() || ($target = realpath($path)) === false || !is_dir($target)) {
+            return false;
+        }
+
+        // Read the file type bits: filetype() raises a notice for a junction
+        $stat = lstat($path);
+        return $stat !== false && ($stat['mode'] & 0170000) === 0;
     }
 
     /**

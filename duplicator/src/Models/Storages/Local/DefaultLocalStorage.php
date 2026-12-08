@@ -83,6 +83,16 @@ class DefaultLocalStorage extends LocalStorage
     }
 
     /**
+     * Return the machine name of the storage type
+     *
+     * @return string
+     */
+    public static function getStypeSlug(): string
+    {
+        return 'local_default';
+    }
+
+    /**
      * @return void
      */
     public static function renderGlobalOptions(): void

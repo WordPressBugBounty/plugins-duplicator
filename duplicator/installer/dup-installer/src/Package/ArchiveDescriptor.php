@@ -99,6 +99,12 @@ class ArchiveDescriptor
     public $package_hash = '';
     /** @var string */
     public $package_notes = '';
+    /** @var string Identifier of the site the Backup was built on */
+    public string $sourceIdentifier = '';
+    /** @var string Address of the telemetry worker of the site the Backup was built on */
+    public string $telemetryUrl = '';
+    /** @var bool Whether the site the Backup was built on allows its installer to send telemetry */
+    public bool $telemetryEnabled = false;
 
     /**
      * Check if the file path is have a valid archive file name

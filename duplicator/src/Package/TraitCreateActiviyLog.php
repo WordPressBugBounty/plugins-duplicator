@@ -295,6 +295,10 @@ trait TraitCreateActiviyLog
             // Don't log other status
             return true;
         }
+        if ($this->getStatus() === AbstractPackage::STATUS_DBSTART && $this->isDBExcluded()) {
+            // The build still goes through the database phase, but no table is exported
+            return true;
+        }
 
         $updateMainActivityLogId = ($this->mainActivityLogId === 0);
 

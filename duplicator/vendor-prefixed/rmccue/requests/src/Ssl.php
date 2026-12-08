@@ -9,6 +9,7 @@ namespace VendorDuplicator\WpOrg\Requests;
 
 use VendorDuplicator\WpOrg\Requests\Exception\InvalidArgument;
 use VendorDuplicator\WpOrg\Requests\Utility\InputValidator;
+use VendorDuplicator\WpOrg\Requests\Utility\Trim;
 /**
  * SSL utilities for Requests
  *
@@ -45,13 +46,13 @@ final class Ssl
         if (!empty($cert['extensions']['subjectAltName'])) {
             $altnames = explode(',', $cert['extensions']['subjectAltName']);
             foreach ($altnames as $altname) {
-                $altname = trim($altname);
+                $altname = trim($altname, Trim::WHITESPACE_CHARS_NO_FF);
                 if (strpos($altname, 'DNS:') !== 0) {
                     continue;
                 }
                 $has_dns_alt = \true;
                 // Strip the 'DNS:' prefix and trim whitespace
-                $altname = trim(substr($altname, 4));
+                $altname = trim(substr($altname, 4), Trim::WHITESPACE_CHARS_NO_FF);
                 // Check for a match
                 if (self::match_domain($host, $altname) === \true) {
                     return \true;

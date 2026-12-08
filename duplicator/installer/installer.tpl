@@ -14,8 +14,10 @@
  * [force-extract-installer] to force dup-installer folder overwrite
  *      installer.php?force-extract-installer=(1|on|yes)
  *
- * [dup_folder] to change dup-installer folder name
- *      installer.php?dup_folder=[custom_folder_name]
+ * [dup_folder] to change dup-installer folder name, used by the deploy system
+ * only an installer folder name is accepted (dup-installer or dup-installer-[hash]-[date], not checked against this package's hash),
+ * any other value uses dup-installer
+ *      installer.php?dup_folder=dup-installer-[secondary package hash]
  *
  * [archive] to set the custom folder that contains the archive
  * the archive file name always comes from the embedded package hash, not from this value

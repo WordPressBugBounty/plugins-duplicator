@@ -10,6 +10,7 @@ namespace Duplicator\Package;
 
 use Duplicator\Core\Exceptions\DupliException;
 use Duplicator\Libs\Snap\SnapIO;
+use Duplicator\Models\ActivityLog\LogEventStorageStatus;
 use Duplicator\Models\Storages\AbstractStorageEntity;
 use Duplicator\Models\Storages\StoragesUtil;
 use Duplicator\Package\Storage\UploadInfo;
@@ -105,6 +106,7 @@ trait TraitPackageStorage
                 continue;
             }
             $invalidStorages[] = $storage;
+            LogEventStorageStatus::recordFailing($storage, $errorMsg);
             DupLog::infoTrace(
                 'Invalid storage skipped at backup start: ' . $storage->getName() .
                 ' [ID: ' . $storage->getId() . ', TYPE: ' . $storage->getStypeName() . '], reason: ' . $errorMsg
@@ -242,9 +244,9 @@ trait TraitPackageStorage
         /** @var AbstractStorageEntity[] $validStorages */
         $validStorages = $this->getValidStorages($remoteOnly, 'obj');
         foreach ($validStorages as $storage) {
-            if (!$storage->hasPackage($this)) {
-                if (($uploadInfo = $this->getUploadInfoForStorageId($storage->getId())) !== null) {
-                    $uploadInfo->setPackageExists(false);
+            // A storage that could not be read keeps the copy: an error is not an absence
+            if ($storage->findPackage($this) === false) {
+                if ($this->markCopyGone($storage->getId())) {
                     $packageUpdate = true;
                 }
                 continue;
@@ -372,6 +374,7 @@ trait TraitPackageStorage
                 $errorMsg = '';
                 if (!$storage->isValid($errorMsg)) {
                     DupLog::infoTrace("Storage id {$storage->getId()} is invalid, transfer not started: {$errorMsg}");
+                    LogEventStorageStatus::recordFailing($storage, $errorMsg);
                     $invalid = new DupliException(
                         'Storage type ' . $storage->getSType() . ' [' . $storage->getId() . '] isn\'t valid',
                         DupliException::CODE_STORAGE_INVALID,
@@ -545,6 +548,26 @@ trait TraitPackageStorage
     }
 
     /**
+     * Mark the copy on a storage as gone on every upload to that storage, so no earlier or later attempt still says
+     * the storage holds the backup. The backup is not saved.
+     *
+     * @param int $storageId Storage ID
+     *
+     * @return bool True when the backup has an upload to that storage
+     */
+    protected function markCopyGone(int $storageId): bool
+    {
+        $found = false;
+        foreach ($this->upload_infos as $uploadInfo) {
+            if ($uploadInfo->getStorageId() == $storageId) {
+                $uploadInfo->setPackageExists(false);
+                $found = true;
+            }
+        }
+        return $found;
+    }
+
+    /**
      * Marks the backup as not existing in the storage. If the removeBackup flag is set to true
      * and the backup does not exist in any storage, the backup record will be removed from the database.
      *
@@ -556,8 +579,7 @@ trait TraitPackageStorage
      */
     public function unsetStorage(int $storageId, bool $removeBackup = false): bool
     {
-        if (($uploadInfo = $this->getUploadInfoForStorageId($storageId)) !== null) {
-            $uploadInfo->setPackageExists(false);
+        if ($this->markCopyGone($storageId)) {
             if (!$this->update()) {
                 DupLog::trace("Failed to update backup record with ID: " . $this->getId());
                 return false;

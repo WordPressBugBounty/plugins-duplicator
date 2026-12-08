@@ -38,6 +38,8 @@ use Duplicator\Libs\WpUtils\WpArchiveUtils;
 use Duplicator\Package\Archive\PackageArchive;
 use Duplicator\Utils\ZipArchiveExtended;
 use Duplicator\Utils\ZipVerifier;
+use Duplicator\Core\UniqueId;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryClient;
 use Exception;
 use stdClass;
 use Throwable;
@@ -310,6 +312,7 @@ HEADER;
         $dupExpanderCoder .= SnapCode::getSrcClassCode($cliPath . 'CliInstallation.php') . "\n";
         $dupExpanderCoder .= SnapCode::getSrcClassCode($cliPath . 'CliEnvironment.php') . "\n";
         $dupExpanderCoder .= SnapCode::getSrcClassCode($cliPath . 'CliBootstrap.php') . "\n";
+        $dupExpanderCoder .= SnapCode::getSrcClassCode(DUPLICATOR____PATH . '/installer/dup-installer/src/Utils/ProtectedFiles.php') . "\n";
         $dupExpanderCoder .= SnapCode::getSrcClassCode(DUPLICATOR____PATH . '/installer/dup-installer/src/Utils/SecureCsrf.php') . "\n";
 
         if ($this->Package->requireBuildOptions()->getArchiveEngine() == PackageArchive::BUILD_MODE_DUP_ARCHIVE) {
@@ -410,6 +413,9 @@ HEADER;
             $ac->components            = $this->Package->components;
             $ac->dup_type              = strtolower(DUPLICATOR____TYPE);
             $ac->forceActivatePlugins  = $this->getForceActivatePlugins();
+            $ac->sourceIdentifier      = UniqueId::getInstance()->getIdentifier();
+            $ac->telemetryUrl          = DUPLICATOR_USTATS_URL;
+            $ac->telemetryEnabled      = TelemetryClient::isAllowed();
 
             //PRE-FILLED: GENERAL
             $ac->secure_on   = $this->OptsSecureOn;

@@ -27,11 +27,12 @@ use Duplicator\Libs\Snap\SnapUtil;
 use Duplicator\Package\AbstractPackage;
 use Duplicator\Utils\Crypt\CryptBlowfish;
 use Duplicator\Utils\IncrementalStatusMessage;
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryActions;
 use Duplicator\Utils\Settings\ModelMigrateSettingsInterface;
 use Duplicator\Package\Storage\StorageTransferChunkFiles;
 use Exception;
 use Duplicator\Core\Exceptions\DupliException;
-use Duplicator\Core\Exceptions\StorageTransferAbortException;
 use Throwable;
 use ReflectionClass;
 use VendorDuplicator\Amk\JsonSerialize\JsonSerialize;
@@ -57,6 +58,9 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
 
     /** @var array<int,string> Class list registered */
     private static $storageTypes = [];
+
+    /** @var array<int,array{valid:bool,error:string}> Validity of each saved storage in the current request, by storage ID */
+    private static array $validityCache = [];
 
     /** @var string */
     protected $name = '';
@@ -272,19 +276,7 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
                 __('Test the storage connection by writing and then deleting a test file on it.', 'duplicator'),
                 static function (self $storage): array {
                     $message = '';
-                    if (!$storage->isValid($message)) {
-                        // Not configured or not connected: say so instead of reporting a failed test
-                        throw new EntityApiException(
-                            EntityApiException::CODE_UNAVAILABLE,
-                            sprintf(
-                                /* translators: 1: storage name, 2: why the storage can't be used */
-                                __('The storage "%1$s" is not ready: %2$s Connect or configure it on the Storage page, then test it again.', 'duplicator'),
-                                $storage->getName(),
-                                rtrim(wp_strip_all_tags($message), '.') . '.'
-                            )
-                        );
-                    }
-                    if (!$storage->test($message)) {
+                    if (!$storage->runTrackedTest($message, true)) {
                         throw new EntityApiException(EntityApiException::CODE_FAILED, $message);
                     }
                     return ['message' => $message];
@@ -318,6 +310,14 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
      * @return int
      */
     abstract public static function getSType(): int;
+
+    /**
+     * Return the machine name of the storage type: lowercase, never translated and of this type only.
+     * It names the type wherever a number or a translated label does not fit, such as telemetry.
+     *
+     * @return string
+     */
+    abstract public static function getStypeSlug(): string;
 
     /**
      * Returns the storage type icon URL
@@ -523,6 +523,11 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
         if (isset(self::$storageTypes[static::getSType()])) {
             throw new Exception("Storage type " . static::getSType() . " already registered with class " . self::$storageTypes[static::getSType()]);
         }
+        foreach (self::$storageTypes as $class) {
+            if ($class::getStypeSlug() === static::getStypeSlug()) {
+                throw new Exception("Storage type slug " . static::getStypeSlug() . " already used by class " . $class);
+            }
+        }
         self::$storageTypes[static::getSType()] = static::class;
 
         DynamicGlobalEntity::registerDefaults(static::getDefaultSettings());
@@ -640,13 +645,14 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
     }
 
     /**
-     * Drop the cached adapter, so the next use reads the current settings
+     * Drop the cached adapter and validity, so the next use reads the current settings
      *
      * @return void
      */
     protected function resetAdapter(): void
     {
         $this->adapter = null;
+        unset(self::$validityCache[$this->getId()]);
     }
 
     /**
@@ -881,6 +887,9 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
 
     /**
      * Check if storage is valid, enabled, and ready to use.
+     * The storage-specific result is kept for the rest of the request, per storage ID.
+     * Each time the validity is found now, and not taken from that kept result, the
+     * duplicator_storage_validity_checked action announces it, with the storage, whether it is valid and why it is not.
      *
      * @param ?string $errorMsg Reference to store error message
      * @param bool    $force    Force the storage to be revalidated
@@ -889,18 +898,47 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
      */
     final public function isValid(?string &$errorMsg = '', bool $force = false): bool
     {
+        $id      = $this->getId();
+        $checked = false;
         try {
             $reason = '';
             if (!static::isEnabled($reason)) {
-                $errorMsg = $reason;
-                return false;
+                $result  = [
+                    'valid' => false,
+                    'error' => $reason,
+                ];
+                $checked = true;
+            } elseif (!$force && isset(self::$validityCache[$id])) {
+                $result = self::$validityCache[$id];
+            } else {
+                $error   = '';
+                $result  = [
+                    'valid' => $this->realIsValid($error, $force),
+                    'error' => (string) $error,
+                ];
+                $checked = true;
+                // Lists load one storage object per item, so a check that can contact the remote runs once per request
+                if ($id > 0) {
+                    self::$validityCache[$id] = $result;
+                }
             }
-            return $this->realIsValid($errorMsg, $force);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             DupLog::infoTraceException($e, "Storage validation failed: ");
-            $errorMsg = $e->getMessage();
-            return false;
+            // An exception can be transient, so it is not kept: the next call checks again
+            unset(self::$validityCache[$id]);
+            $result  = [
+                'valid' => false,
+                'error' => $e->getMessage(),
+            ];
+            $checked = false;
         }
+        if (!$result['valid']) {
+            $errorMsg = $result['error'];
+        }
+        if ($checked) {
+            do_action('duplicator_storage_validity_checked', $this, $result['valid'], $result['error']);
+        }
+        return $result['valid'];
     }
 
     /**
@@ -1160,8 +1198,8 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
     }
 
     /**
-     * Keep the reason the adapter recorded, then count a failed chunk towards the retry limit,
-     * or fail the transfer at once when the adapter aborted it
+     * Set the transfer's failure reason, then fail the transfer at once for a permanent failure class
+     * or count the failed chunk towards the retry limit
      *
      * @param UploadInfo $upload_info the upload info
      * @param ?Throwable $failure     the exception the chunk threw, null when it only returned false
@@ -1170,11 +1208,20 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
      */
     private function handleChunkFailure(UploadInfo $upload_info, ?Throwable $failure): void
     {
-        if (($reason = $this->getAdapter()->getLastError()) !== '') {
+        // A chunk that only returned false has no failure of its own: use the one the adapter recorded
+        $failure = $failure ?? $this->getAdapter()->getLastFailure();
+
+        if ($failure !== null) {
+            $failure = $this->getAdapter()->normalizeFailure($failure);
+        }
+
+        if ($failure !== null && $failure->hasUserMessage()) {
+            $upload_info->setStatusMessageDetails($failure->getUserMessage());
+        } elseif (($reason = $this->getAdapter()->getLastError()) !== '') {
             $upload_info->setStatusMessageDetails($reason);
         }
 
-        if ($failure instanceof StorageTransferAbortException) {
+        if ($failure !== null && AbstractStorageAdapter::isPermanentFailureCode((int) $failure->getCode())) {
             DupLog::infoTrace("Transfer aborted without retry [Storage Id: $this->id]");
             $upload_info->uploadFailed($failure);
             return;
@@ -1266,12 +1313,32 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
      */
     public function hasPackage(AbstractPackage $package): bool
     {
-        try {
-            return $this->getAdapter()->isFile($package->Archive->getFileName());
-        } catch (Exception $e) {
-            DupLog::traceException($e, 'Error getting storage adapter');
+        return $this->findPackage($package) === true;
+    }
+
+    /**
+     * Whether the storage holds the backup, null when the storage could not tell, as on a read error
+     *
+     * @param AbstractPackage $package the Backup
+     *
+     * @return ?bool
+     */
+    public function findPackage(AbstractPackage $package): ?bool
+    {
+        $fileName = $package->Archive->getFileName();
+        if ($fileName === null) {
             return false;
         }
+        try {
+            $info = $this->getAdapter()->getPathInfo($fileName);
+        } catch (Exception $e) {
+            DupLog::traceException($e, 'Error getting storage adapter');
+            return null;
+        }
+        if (!$info instanceof StoragePathInfo) {
+            return null;
+        }
+        return $info->exists && !$info->isDir;
     }
 
     /**
@@ -1773,6 +1840,54 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
      */
     public function test(string &$message = ''): bool
     {
+        return $this->runTrackedTest($message, false);
+    }
+
+    /**
+     * Run the connection test as the storage.test action
+     *
+     * @param string $message        Message
+     * @param bool   $refuseNotReady Refuse a storage that is not configured or not connected instead of failing the test,
+     *                               as the entity API does; the refusal is counted when a storage operation failed
+     *
+     * @return bool
+     */
+    private function runTrackedTest(string &$message, bool $refuseNotReady): bool
+    {
+        // A provider refusal met during the test is kept as the cause and says more than the failed test
+        return ActionTracker::runChecked(
+            'storage.test',
+            function () use (&$message, $refuseNotReady): bool {
+                if ($refuseNotReady && !$this->isValid($message)) {
+                    throw new EntityApiException(
+                        EntityApiException::CODE_UNAVAILABLE,
+                        sprintf(
+                            /* translators: 1: storage name, 2: why the storage can't be used */
+                            __('The storage "%1$s" is not ready: %2$s Connect or configure it on the Storage page, then test it again.', 'duplicator'),
+                            $this->getName(),
+                            rtrim(wp_strip_all_tags($message), '.') . '.'
+                        )
+                    );
+                }
+                return $this->runTest($message);
+            },
+            static function (bool $success) use (&$message): ?DupliException {
+                return $success ? null : new DupliException($message, DupliException::CODE_STORAGE_INVALID);
+            },
+            fn(): array => TelemetryActions::storageParams($this),
+            $this
+        );
+    }
+
+    /**
+     * Run the connection test
+     *
+     * @param string $message Message
+     *
+     * @return bool
+     */
+    private function runTest(string &$message): bool
+    {
         $this->testLog->reset();
         $message = sprintf(__('Testing %s storage...', 'duplicator'), static::getStypeName());
         $this->testLog->addMessage($message);
@@ -1998,6 +2113,18 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
 
 
     /**
+     * Save the storage and forget its validity, so the next check reads the saved settings
+     *
+     * @return bool True on success, or false on error.
+     */
+    public function save(): bool
+    {
+        $result = parent::save();
+        unset(self::$validityCache[$this->getId()]);
+        return $result;
+    }
+
+    /**
      * Save new storage to DB
      *
      * @return int|false The id or false on failure
@@ -2033,19 +2160,28 @@ abstract class AbstractStorageEntity extends AbstractApiEntity implements ModelM
         if (parent::delete() === false) {
             return false;
         }
+        unset(self::$validityCache[$id]);
 
         // Single pass: count affected packages AND cleanup package references
         $affectedPackages = 0;
         DupPackage::dbSelectByStatusCallback(function (DupPackage $package) use ($id, &$affectedPackages): void {
-            foreach ($package->upload_infos as $key => $upload_info) {
+            // A Backup can hold more than one record for the same storage: remove them all
+            $keptInfos = [];
+            foreach ($package->upload_infos as $upload_info) {
                 if ($upload_info->getStorageId() == $id) {
-                    $affectedPackages++; // Count while cleaning up
                     DupLog::traceObject("deleting uploadinfo from package {$package->getId()}", $upload_info);
-                    unset($package->upload_infos[$key]);
-                    $package->save();
-                    break;
+                    continue;
                 }
+                $keptInfos[] = $upload_info;
             }
+
+            if (count($keptInfos) === count($package->upload_infos)) {
+                return;
+            }
+
+            $affectedPackages++; // Count while cleaning up
+            $package->upload_infos = $keptInfos;
+            $package->save();
         });
 
         do_action('duplicator_storage_after_delete_cleanup', $id);

@@ -94,7 +94,8 @@ that respective area.  If the problem persists consider removing the items one b
 
 ERROR DETAILS:\n$exc_msg
 ERR;
-            DupLog::traceObject('There was an error encoding json data for export', $exportData);
+            // Storage rows carry credentials: trace only the result of each section
+            DupLog::trace("There was an error encoding json data for export\n" . $message);
             return false;
         }
 
@@ -143,7 +144,13 @@ ERR;
             throw new Exception('Problem decoding JSON data');
         }
 
-        DupLog::traceObject('Import data', $import_data);
+        // Storage rows carry credentials: trace only the shape of the data
+        DupLog::trace(
+            'Import data version: ' . ($import_data['version'] ?? 'unknown') .
+            ', keys: ' . implode(',', array_keys($import_data)) .
+            ', templates: ' . (is_array($import_data['templates'] ?? null) ? count($import_data['templates']) : 0) .
+            ', storages: ' . (is_array($import_data['storages'] ?? null) ? count($import_data['storages']) : 0)
+        );
 
         $version = ($import_data['version'] ?? '0.0.0');
 
@@ -271,7 +278,7 @@ ERR;
             }
 
             if ($storage->save() === false) {
-                DupLog::traceObject('Error saving storage so skip', $storage);
+                DupLog::trace('Error saving storage so skip, source ID: ' . $data['id'] . ', type: ' . $class::getStypeName());
                 continue;
             }
             $map[$data['id']] = $storage->getId();

@@ -425,6 +425,15 @@ class WPConfigTransformer
             $src,
             $constants
         );
+        // Duplicator Extra: constants declared with the const syntax.
+        // The value is made of quoted strings and unquoted text without commas,
+        // so a multiple declaration (const A = 1, B = 2;) is never taken as one constant.
+        preg_match_all(
+            '/(?<=^|;|<\?php\s|<\?\s)' .
+            '(\h*const\s+(\w+)\s*)(=\s*((?:\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"|[^\'",;])+?)\s*)(;)/ims',
+            $src,
+            $constConstants
+        );
         preg_match_all('/(?<=^|;|<\?php\s|<\?\s)(\h*\$(\w+)\s*=)(\s*(\'\'|""|\'.*?[^\\\\]\'|".*?[^\\\\]"|.*?)\s*;)/ims', $src, $variables);
 
         if (
@@ -446,6 +455,22 @@ class WPConfigTransformer
                     ],
                 ];
             }
+        }
+
+        foreach ($constConstants[2] as $index => $name) {
+            // A define() of the same name keeps its entry
+            if (isset($configs['constant'][ $name ])) {
+                continue;
+            }
+            $configs['constant'][ $name ] = [
+                'src'   => $constConstants[0][ $index ],
+                'value' => $constConstants[4][ $index ],
+                'parts' => [
+                    $constConstants[1][ $index ],
+                    $constConstants[3][ $index ],
+                    $constConstants[5][ $index ],
+                ],
+            ];
         }
 
         if (! empty($variables[0]) && ! empty($variables[1]) && ! empty($variables[2]) && ! empty($variables[3]) && ! empty($variables[4])) {

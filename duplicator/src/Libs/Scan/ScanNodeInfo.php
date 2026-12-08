@@ -37,6 +37,9 @@ class ScanNodeInfo extends FileNodeInfo
             $type = self::TYPE_FILE;
         } elseif (is_dir($path)) {
             $type = self::TYPE_DIR;
+        } elseif (SnapIO::isDirJunction($path)) {
+            // Reached on PHP 8.1+, where is_link() above makes is_dir() false for a junction
+            $type = self::TYPE_LINK_DIR;
         } else {
             $type  = self::TYPE_UNKNOWN;
             $nodes = 0;

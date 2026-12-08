@@ -3,6 +3,7 @@
 namespace Duplicator\Installer\Bootstrap;
 
 use Duplicator\Installer\Cli\CliEnvironment;
+use Duplicator\Installer\Utils\ProtectedFiles;
 use Duplicator\Installer\Utils\SecureCsrf;
 use Duplicator\Libs\DupArchive\DupArchive;
 use Duplicator\Libs\DupArchive\DupArchiveExpandBasicEngine;
@@ -19,6 +20,9 @@ class BootstrapRunner
     const DESCRIPTORS_FOLDER_PREFIX = 'dup_descriptors_';
     const MANUAL_EXTRACT_FILE_NAME  = 'manual-extract';
     const ARCHIVE_CONFIG_FILE_NAME  = 'archive.txt';
+
+    // Names of an installer folder: the default one or the one of a deploy, dup-installer-{secondaryHash}
+    const DUP_INST_FOLDER_REGEX = '/^dup-installer(?:-[a-z0-9]{7,}-[0-9]{8})?$/D';
 
     const MINIMUM_PHP_VERSION = '7.4';
 
@@ -109,12 +113,11 @@ class BootstrapRunner
 
         $archive_filepath          = $this->getArchiveFilePath();
         $this->origDupInstFolder   = $this->installerDirName;
-        $this->targetDupInstFolder = filter_input(INPUT_GET, 'dup_folder', FILTER_SANITIZE_SPECIAL_CHARS, [
-            "options" => [
-                "default" => $this->installerDirName,
-            ],
-            'flags'   => FILTER_FLAG_STRIP_HIGH,
-        ]);
+        $requestedDupFolder        = filter_input(INPUT_GET, 'dup_folder', FILTER_UNSAFE_RAW);
+        $this->targetDupInstFolder = self::getDupInstFolderName($requestedDupFolder, $this->installerDirName);
+        if (is_string($requestedDupFolder) && $requestedDupFolder !== $this->targetDupInstFolder) {
+            $this->log('[WARN] The dup_folder parameter is not an installer folder name, the default folder is used');
+        }
 
         $this->isCustomDupFolder     = $this->origDupInstFolder !== $this->targetDupInstFolder;
         $this->targetDupInst         = $this->targetRoot . '/' . $this->targetDupInstFolder;
@@ -149,6 +152,26 @@ class BootstrapRunner
         }
 
         return self::$instance;
+    }
+
+    /**
+     * Return the name of the folder the installer is extracted to
+     *
+     * The bootstrap deletes an existing folder with this name before the installer password is checked,
+     * so only an installer folder name is accepted: a path or any other folder falls back to the default.
+     *
+     * @param mixed  $requested value of the dup_folder parameter, null when absent
+     * @param string $default   default installer folder name
+     *
+     * @return string
+     */
+    public static function getDupInstFolderName($requested, string $default): string
+    {
+        if (!is_string($requested) || preg_match(self::DUP_INST_FOLDER_REGEX, $requested) !== 1) {
+            return $default;
+        }
+
+        return $requested;
     }
 
     /**
@@ -298,10 +321,12 @@ class BootstrapRunner
 
         //ATTEMPT EXTRACTION:
         if ($extract_installer) {
+            $errorBeforeExtraction = $this->errorMessage;
             try {
                 $this->extractInstaller();
             } catch (Exception $e) {
                 $this->log("Extraction exception msg: " . $e->getMessage() . "\n" . $e->getTraceAsString());
+                $this->addExtractionFailureMessage($e, $errorBeforeExtraction);
                 return BootstrapView::VIEW_ERROR;
             }
         } else {
@@ -335,6 +360,9 @@ class BootstrapRunner
         $this->bootloader = $bootloader_name;
 
         $this->fixInstallerPerms();
+        if (!ProtectedFiles::createIndex($this->targetDupInst . '/' . self::DESCRIPTORS_FOLDER_PREFIX . $this->packageHash)) {
+            $this->log('[WARN] Can\'t create the index file of the descriptors folder');
+        }
         $this->setCsrfData();
         $this->log("DONE: No detected errors so redirecting to the main installer. Main Installer URI = " . $this->getMainInstallerUrl());
 
@@ -386,6 +414,44 @@ class BootstrapRunner
     public function getErrorMessage()
     {
         return $this->errorMessage;
+    }
+
+    /**
+     * Return the error message of an extraction of the installer files that failed
+     *
+     * @param string $error          The error of the extraction, without hashes
+     * @param string $extractionPath The folder the installer files are extracted into
+     *
+     * @return string HTML message
+     */
+    public static function getExtractionErrorMessage(string $error, string $extractionPath): string
+    {
+        return "<b>The installer files could not be extracted from the archive.</b><br/>"
+            . "Error: <span class='file-info'>" . htmlspecialchars($error, ENT_QUOTES) . "</span><br/>"
+            . "When a file or folder could not be created, opened, written or moved, make sure the web server can write "
+            . "to the extraction path <span class='file-info'>" . htmlspecialchars($extractionPath, ENT_QUOTES) . "/</span> "
+            . "and to its subfolders, such as an existing installer folder, then try again. "
+            . "See <a target='_blank' href='https://duplicator.com/knowledge-base/how-to-fix-file-permissions-issues'>"
+            . "how to fix file permissions issues</a>.<br/>"
+            . "The boot log has the details of the extraction.";
+    }
+
+    /**
+     * Add the error of a failed extraction to the error message, unless the extraction already explained the failure
+     *
+     * @param Exception $e                     The exception of the extraction
+     * @param string    $errorBeforeExtraction The error message before the extraction
+     *
+     * @return void
+     */
+    protected function addExtractionFailureMessage(Exception $e, string $errorBeforeExtraction): void
+    {
+        // An extraction step may empty the message on success, so an empty message explains nothing either
+        if ($this->errorMessage !== $errorBeforeExtraction && $this->errorMessage !== '') {
+            return;
+        }
+        // Hide the hashes as in the log
+        $this->appendErrorMessage(self::getExtractionErrorMessage($this->postprocessLog($e->getMessage()), (string) $this->targetRoot));
     }
 
     /**
@@ -581,7 +647,7 @@ class BootstrapRunner
         }
 
         // SIZE CHECK ERROR
-        if (($this->archiveRatio < 90) && ($this->archiveActualSize > 0) && ($this->archiveExpectedSize > 0)) {
+        if ($this->isArchiveSizeTooSmall()) {
             $this->log(
                 "ERROR: The expected archive size should be around [{$archiveExpectedEasy}]. " .
                     "The actual size is currently [{$archiveActualEasy}]."
@@ -601,6 +667,16 @@ class BootstrapRunner
         }
 
         return true;
+    }
+
+    /**
+     * Return true if the archive is below the size tolerance of the expected size, so it may not be complete; false when either size is unknown
+     *
+     * @return bool
+     */
+    public function isArchiveSizeTooSmall(): bool
+    {
+        return ($this->archiveRatio < 90) && ($this->archiveActualSize > 0) && ($this->archiveExpectedSize > 0);
     }
 
     /**
@@ -730,11 +806,12 @@ class BootstrapRunner
             if (file_exists($this->targetDupInst)) {
                 $this->log('Custom folder already exists so delete it');
                 if (BootstrapUtils::rrmdir($this->targetDupInst) == false) {
-                    throw new Exception('Can\'t remove custom target folder');
+                    throw new Exception('Can\'t remove the existing installer folder ' . $this->targetDupInst);
                 }
             }
-            if (rename($this->extractionTmpFolder . '/' . $this->origDupInstFolder, $this->targetDupInst) === false) {
-                throw new Exception('Can\'t rename the tmp dup-installer folder');
+            $extractedFolder = $this->extractionTmpFolder . '/' . $this->origDupInstFolder;
+            if (rename($extractedFolder, $this->targetDupInst) === false) {
+                throw new Exception('Can\'t move the extracted installer folder ' . $extractedFolder . ' to ' . $this->targetDupInst);
             }
         }
 

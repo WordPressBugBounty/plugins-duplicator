@@ -16,6 +16,7 @@ use VendorDuplicator\WpOrg\Requests\Exception\Transport\Curl as CurlException;
 use VendorDuplicator\WpOrg\Requests\Requests;
 use VendorDuplicator\WpOrg\Requests\Transport;
 use VendorDuplicator\WpOrg\Requests\Utility\InputValidator;
+use VendorDuplicator\WpOrg\Requests\Utility\Trim;
 /**
  * cURL HTTP transport
  *
@@ -113,6 +114,7 @@ final class Curl implements Transport
     public function __destruct()
     {
         if (is_resource($this->handle)) {
+            // phpcs:ignore PHPCompatibility.FunctionUse.RemovedFunctions.curl_closeDeprecated,Generic.PHP.DeprecatedFunctions.Deprecated
             curl_close($this->handle);
         }
     }
@@ -258,11 +260,14 @@ final class Curl implements Transport
                     $options['hooks']->dispatch('transport.internal.parse_response', [&$responses[$key], $requests[$key]]);
                 }
                 curl_multi_remove_handle($multihandle, $done['handle']);
-                curl_close($done['handle']);
+                if (is_resource($done['handle'])) {
+                    // phpcs:ignore PHPCompatibility.FunctionUse.RemovedFunctions.curl_closeDeprecated,Generic.PHP.DeprecatedFunctions.Deprecated
+                    curl_close($done['handle']);
+                }
                 if (!is_string($responses[$key])) {
                     $options['hooks']->dispatch('multiple.request.complete', [&$responses[$key], $key]);
                 }
-                $completed++;
+                ++$completed;
             }
         } while ($active || $completed < $subrequestcount);
         $request['options']['hooks']->dispatch('curl.after_multi_exec', [&$multihandle]);
@@ -406,7 +411,7 @@ final class Curl implements Transport
         }
         if ($options['filename'] !== \false && $this->stream_handle) {
             fclose($this->stream_handle);
-            $this->headers = trim($this->headers);
+            $this->headers = trim($this->headers, Trim::WHITESPACE_CHARS_NO_FF);
         } else {
             $this->headers .= $response;
         }

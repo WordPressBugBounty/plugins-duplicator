@@ -84,7 +84,7 @@ class PackagesPageActions
                 return ['errorMessage' => $e->getMessage()];
             }
             DupLog::trace("set {$backup->getId()} for cancel");
-            $backup->setForCancel();
+            $backup->setForCancel(true);
             $success = true;
         } elseif (AutoTuneSessionEntity::getInstance()->isRunning()) {
             DupLog::trace("Hard delete of $packageId skipped: AutoTune session running");

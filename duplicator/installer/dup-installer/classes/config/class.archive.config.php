@@ -1000,7 +1000,8 @@ class DUPX_ArchiveConfig extends ArchiveDescriptor
      */
     public function invalidCharsets(): array
     {
-        return array_diff($this->dbInfo->charSetList, DUPX_DB_Functions::getInstance()->getCharsetsList());
+        $dbFuncs = DUPX_DB_Functions::getInstance();
+        return array_filter($this->dbInfo->charSetList, fn($charset): bool => $dbFuncs->getServerCharsetName((string) $charset) === null);
     }
 
     /**
@@ -1009,7 +1010,8 @@ class DUPX_ArchiveConfig extends ArchiveDescriptor
      */
     public function invalidCollations(): array
     {
-        return array_diff($this->dbInfo->collationList, DUPX_DB_Functions::getInstance()->getCollationsList());
+        $dbFuncs = DUPX_DB_Functions::getInstance();
+        return array_filter($this->dbInfo->collationList, fn($collation): bool => $dbFuncs->getServerCollationName((string) $collation) === null);
     }
 
     /**

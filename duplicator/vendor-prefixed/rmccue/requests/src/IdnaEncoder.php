@@ -196,7 +196,7 @@ class IdnaEncoder
                     --$remaining;
                     $character |= ($value & 0x3f) << $remaining * 6;
                 }
-                $position--;
+                --$position;
             }
             if ($length > 1 && $character <= 0x7f || $length > 2 && $character <= 0x7ff || $length > 3 && $character <= 0xffff || ($character & 0xfffe) === 0xfffe || $character >= 0xfdd0 && $character <= 0xfdef || ($character > 0xd7ff && $character < 0xf900 || $character < 0x20 || $character > 0x7e && $character < 0xa0 || $character > 0xefffd)) {
                 throw new Exception('Invalid Unicode codepoint', 'idna.invalidcodepoint', $character);
@@ -236,7 +236,7 @@ class IdnaEncoder
                 // Character is valid ASCII
                 // TODO: this should also check if it's valid for a URL
                 $output .= chr($char);
-                $h++;
+                ++$h;
                 // Check if the character is non-ASCII, but below initial n
                 // This never occurs for Punycode, so ignore in coverage
                 // @codeCoverageIgnoreStart
@@ -270,7 +270,7 @@ class IdnaEncoder
                 $c = $codepoints[$num];
                 // if c < n then increment delta, fail on overflow
                 if ($c < $n) {
-                    $delta++;
+                    ++$delta;
                 } elseif ($c === $n) {
                     // if c == n then begin
                     // let q = delta
@@ -304,14 +304,14 @@ class IdnaEncoder
                     // let delta = 0
                     $delta = 0;
                     // increment h
-                    $h++;
+                    ++$h;
                 }
                 // end
             }
             // end
             // increment delta and n
-            $delta++;
-            $n++;
+            ++$delta;
+            ++$n;
         }
         // end
         return $output;

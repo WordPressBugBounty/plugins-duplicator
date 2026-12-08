@@ -76,7 +76,19 @@ class SnapOpenBasedir
         }
 
         if ($isLink) {
-            $linkTarget = readlink($path);
+            if (function_exists('readlink')) {
+                $linkTarget = readlink($path);
+            } else {
+                // Hosts can disable readlink(): realpath() resolves the target, and fails when open_basedir blocks it
+                $linkTarget = false;
+                self::callDetectingRestriction(
+                    function () use ($path, &$linkTarget): bool {
+                        $linkTarget = realpath($path);
+                        return $linkTarget !== false;
+                    },
+                    $hadOpenBasedirError
+                );
+            }
             if ($linkTarget === false) {
                 return false;
             }

@@ -14,6 +14,9 @@ use DUPX_UpdateEngine;
  */
 class SiteUpdateChunkManager extends ChunkingManager
 {
+    /** @var bool true when the current item was executed and its position saved */
+    protected $currentItemSaved = false;
+
     /**
      * Return iterator
      *
@@ -48,7 +51,8 @@ class SiteUpdateChunkManager extends ChunkingManager
      */
     protected function action($key, $current)
     {
-        $s3FuncsManager = DUPX_S3_Funcs::getInstance();
+        $this->currentItemSaved = false;
+        $s3FuncsManager         = DUPX_S3_Funcs::getInstance();
 
         Log::info('CHUNK ACTION: CURRENT [' . implode('][', $current) . ']');
 
@@ -59,6 +63,7 @@ class SiteUpdateChunkManager extends ChunkingManager
                 break;
             case SiteUpdateChunkIterator::STEP_CLEANUP_OPTIONS:
                 DbCleanup::cleanupOptions();
+                DbCleanup::cleanupTelemetry();
                 DbCleanup::cleanupActivityLogs();
                 break;
             case SiteUpdateChunkIterator::STEP_CLEANUP_EXTREA:
@@ -109,19 +114,20 @@ class SiteUpdateChunkManager extends ChunkingManager
         /**
          * At each iteration save the status in case of exit with timeout
          */
-        return $this->saveData();
+        $this->currentItemSaved = $this->saveData();
+        return $this->currentItemSaved;
     }
 
     /**
-     * stop iteration without save data.
-     * It is already saved every iteration.
+     * Stop iteration, saving the cleared processing flag only after an item executed and saved.
+     * On error the last saved position is kept, so a retry executes the failed item again.
      *
-     * @param bool $saveData not used
+     * @param bool $saveData if set to false will not save the state
      *
-     * @return mixed
+     * @return mixed return position on success or false on failure
      */
-    public function stop($saveData = false)
+    public function stop($saveData = true)
     {
-        return parent::stop(false);
+        return parent::stop($saveData && $this->currentItemSaved);
     }
 }

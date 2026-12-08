@@ -87,22 +87,6 @@ trait TraitGenericModelSingleton
     }
 
     /**
-     * Discard the cached instance and reload it from the database.
-     *
-     * getInstance() caches the instance per process and never refreshes it:
-     * use this inside lock-protected critical sections to act on the state
-     * persisted by other processes instead of a stale copy. References to the
-     * previous instance held elsewhere keep pointing to the old object.
-     *
-     * @return static
-     */
-    public static function reloadInstance()
-    {
-        unset(self::$instances[static::class]);
-        return static::getInstance();
-    }
-
-    /**
      * Log an init failure unless the table does not exist yet (activation runs before dbDelta).
      * Primitive logging only: this runs on the entity singleton load path.
      *

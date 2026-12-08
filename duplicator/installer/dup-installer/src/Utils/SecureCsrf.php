@@ -174,7 +174,8 @@ class SecureCsrf
     }
 
     /**
-     * Get file path where CSRF tokens are stored in JSON encoded format
+     * Get file path where CSRF tokens are stored in JSON encoded format.
+     * A protected file, because it holds the archive password.
      *
      * @return string file path where CSRF token stored
      */
@@ -186,7 +187,7 @@ class SecureCsrf
         $dupInstallerfolderPath = self::$mainFolder;
         $packageHash            = self::getPackageHash();
         //Can't use the descriptor manager because it is not initialized yet
-        $fileName = 'dup_descriptors_' . $packageHash . '/installer-csrf.txt';
+        $fileName = 'dup_descriptors_' . $packageHash . '/installer-csrf.php';
         return $dupInstallerfolderPath . '/' . $fileName;
     }
 
@@ -198,19 +199,14 @@ class SecureCsrf
     private static function getCSRFVars()
     {
         if (is_null(self::$CSRFVars)) {
-            $filePath = self::getFilePath();
-            if (file_exists($filePath)) {
-                $contents = file_get_contents($filePath);
-                if (empty($contents)) {
-                    self::$CSRFVars = [];
-                } else {
-                    $CSRFobjs = json_decode($contents);
-                    foreach ($CSRFobjs as $key => $value) {
-                        self::$CSRFVars[$key] = $value;
-                    }
-                }
-            } else {
+            $contents = ProtectedFiles::read(self::getFilePath());
+            if (empty($contents)) {
                 self::$CSRFVars = [];
+            } else {
+                $CSRFobjs = json_decode($contents);
+                foreach ($CSRFobjs as $key => $value) {
+                    self::$CSRFVars[$key] = $value;
+                }
             }
         }
         return self::$CSRFVars;
@@ -223,8 +219,7 @@ class SecureCsrf
      */
     private static function saveCSRFVars(): void
     {
-        $contents = json_encode(self::$CSRFVars);
-        $filePath = self::getFilePath();
-        file_put_contents($filePath, $contents);
+        $contents = (string) json_encode(self::$CSRFVars);
+        ProtectedFiles::write(self::getFilePath(), $contents);
     }
 }

@@ -155,6 +155,34 @@ class DupCloudStorage extends AbstractStorageEntity implements StorageAuthInterf
     }
 
     /**
+     * Export only the storage reference, so imported schedules map it to the destination site's own storage.
+     * The connection is bound to the site that authorized it and is never exported.
+     *
+     * @return array<string, mixed>
+     */
+    public function settingsExport(): array
+    {
+        return [
+            'id'           => $this->getId(),
+            'storage_type' => static::getSType(),
+        ];
+    }
+
+    /**
+     * Keep this site's storage unchanged: the imported data belongs to the connection of another site
+     *
+     * @param array<string, mixed> $data        data to import
+     * @param string               $dataVersion version of data
+     * @param array<string, mixed> $extraData   extra data, useful form id mapping etc.
+     *
+     * @return bool Always true
+     */
+    public function settingsImport(array $data, string $dataVersion, array $extraData = []): bool
+    {
+        return true;
+    }
+
+    /**
      * Storages test
      *
      * @param string $message Test message
@@ -215,6 +243,16 @@ class DupCloudStorage extends AbstractStorageEntity implements StorageAuthInterf
     public static function getSType(): int
     {
         return 17;
+    }
+
+    /**
+     * Return the machine name of the storage type
+     *
+     * @return string
+     */
+    public static function getStypeSlug(): string
+    {
+        return 'dupcloud';
     }
 
     /**

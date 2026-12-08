@@ -18,6 +18,9 @@ use DUPX_NOTICE_MANAGER;
  */
 class DbCleanup
 {
+    /** @var string Entity type of the telemetry state */
+    const TELEMETRY_ENTITY_TYPE = 'Telemetry_Entity';
+
     /**
      * Cleanup extra entities (views, procs, funcs)
      *
@@ -92,6 +95,24 @@ class DbCleanup
         if (DUPX_DB::tableExists($dbh, $activityLogsTable)) {
             $count = DUPX_DB::chunksDelete($dbh, $activityLogsTable, '1 = 1');
             Log::info(sprintf('DATABASE ACTIVITY LOGS DELETED [ROWS:%6d]', $count));
+        }
+    }
+
+    /**
+     * Remove the telemetry state of the source site
+     *
+     * @return void
+     */
+    public static function cleanupTelemetry(): void
+    {
+        if (InstState::isRestoreBackup() || InstState::isAddSiteOnMultisite()) {
+            return;
+        }
+
+        $dbh           = DUPX_DB_Functions::getInstance()->dbConnection();
+        $entitiesTable = mysqli_real_escape_string($dbh, DUPX_DB_Functions::getEntitiesTableName());
+        if (DUPX_DB::tableExists($dbh, $entitiesTable)) {
+            DUPX_DB::mysqli_query($dbh, "DELETE FROM `" . $entitiesTable . "` WHERE `type` = '" . self::TELEMETRY_ENTITY_TYPE . "'");
         }
     }
 

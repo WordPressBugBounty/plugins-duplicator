@@ -10,6 +10,7 @@ use Duplicator\Installer\Core\Params\Descriptors\ParamDescConfigs;
 use Duplicator\Installer\Core\Params\PrmMng;
 use Duplicator\Installer\Models\MigrateData;
 use Duplicator\Installer\Utils\InstallerOrigFileMng;
+use Duplicator\Installer\Utils\Telemetry\InstallTelemetry;
 use Duplicator\Libs\Snap\SnapIO;
 use DUPX_ArchiveConfig;
 use DUPX_DB;
@@ -38,6 +39,7 @@ class InstState
     const LOGIC_MODE_BRIDGE         = 'BRIDGE';
     const LOGIC_MODE_RESTORE_BACKUP = 'RESTORE_BACKUP';
     const LOGIC_MODE_CLI            = 'CLI';
+    const LOGIC_MODE_STAGING        = 'STAGING';
 
     /**
      * install types
@@ -811,6 +813,8 @@ class InstState
         $result->siteDBNumTables     = $ac->dbInfo->tablesFinalCount;
         $result->components          = $ac->components;
         $result->ustatIdentifier     = $overwriteData['ustatIdentifier'];
+        $result->sourceIdentifier    = $ac->sourceIdentifier;
+        $result->installStartedAt    = InstallTelemetry::getStartedAt();
 
         /**
          * Filter to allow addons to add extra data to migration data.
@@ -897,6 +901,9 @@ class InstState
         }
         if (CliInstaller::isActive()) {
             $modes[] = self::LOGIC_MODE_CLI;
+        }
+        if (self::isStagingMode()) {
+            $modes[] = self::LOGIC_MODE_STAGING;
         }
         return $modes;
     }

@@ -2,6 +2,7 @@
 
 namespace Duplicator\Models\ActivityLog;
 
+use Duplicator\Utils\UsageStatistics\Telemetry\Actions\ActionTracker;
 use Duplicator\Core\CapMng;
 use Duplicator\Utils\ActivityLog\SettingsChangeDescriptor;
 
@@ -66,6 +67,8 @@ class LogEventSettingsChange extends AbstractLogEvent
      */
     public static function create(string $subType, array $context = []): self
     {
+        // Every settings change a requester makes is logged here, so this is where it is counted
+        ActionTracker::count('settings.update', ['section' => $subType]);
         $logEvent = new self($subType, $context);
         $logEvent->save();
         return $logEvent;

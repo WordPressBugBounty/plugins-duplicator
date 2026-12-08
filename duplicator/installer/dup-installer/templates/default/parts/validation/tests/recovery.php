@@ -46,9 +46,11 @@ switch ($testResult) {
 }
 ?>
 <div class="sub-title">DETAILS</div>
+<?php if ($recoveryPackageLife >= 0) { ?>
 <p>
     Package age: <?php echo $recoveryPackageLife; ?> hours
 </p>
+<?php } ?>
 <p>  
     <b>You can
         <?php if (!$importPage) { ?>

@@ -32,6 +32,7 @@ use Duplicator\Package\Create\BuildComponents;
 use Duplicator\Package\Storage\UploadInfo;
 use Duplicator\Utils\Lock\LockUtil;
 use Duplicator\Utils\Logging\DupLog;
+use Duplicator\Utils\UsageStatistics\Telemetry\TelemetryActions;
 use Exception;
 use Throwable;
 use WP_Error;
@@ -415,6 +416,25 @@ class BackupRequestService
      */
     public function delete(int $packageId)
     {
+        return TelemetryActions::trackRequest(
+            'backup.delete',
+            static function () use ($packageId): array {
+                $package = DupPackage::getById($packageId);
+                return ['storage_type' => TelemetryActions::backupStorageTypes($package !== false ? [$package] : [])];
+            },
+            fn() => $this->runDelete($packageId)
+        );
+    }
+
+    /**
+     * Delete a Backup with its local files
+     *
+     * @param int $packageId Backup id
+     *
+     * @return array{id:int,message:string}|WP_Error
+     */
+    private function runDelete(int $packageId)
+    {
         $package = $this->getDeletableBackup($packageId);
         if (is_wp_error($package)) {
             return $package;
@@ -533,7 +553,7 @@ class BackupRequestService
         }
 
         DupLog::trace("Backup request API: set {$packageId} for cancel");
-        $package->setForCancel();
+        $package->setForCancel(true);
 
         return [
             'id'      => $packageId,

@@ -390,7 +390,9 @@ class SnapWP
             $realScriptDirname = SnapIO::safePathTrailingslashit(dirname($scriptFilename), true);
             $realAbsPath       = SnapIO::safePathTrailingslashit(ABSPATH, true);
 
-            if (strpos($realScriptDirname, $realAbsPath) === 0 || (defined('WP_CLI') && WP_CLI)) {
+            $isWpCli = defined('WP_CLI') && WP_CLI;
+
+            if (strpos($realScriptDirname, $realAbsPath) === 0 || $isWpCli) {
                 // normalize URLs without www
                 $home    = SnapURL::wwwRemove(set_url_scheme(get_option('home'), 'http'));
                 $siteurl = SnapURL::wwwRemove(set_url_scheme(get_option('siteurl'), 'http'));
@@ -398,12 +400,7 @@ class SnapWP
                 if (!empty($home) && 0 !== strcasecmp($home, $siteurl)) {
                     if (stripos($siteurl, $home) === 0) {
                         $wp_path_rel_to_home = str_ireplace($home, '', $siteurl); /* $siteurl - $home */
-                        $pos                 = strripos(
-                            str_replace('\\', '/', $scriptFilename),
-                            SnapIO::trailingslashit($wp_path_rel_to_home)
-                        );
-                        $homePath            = substr($scriptFilename, 0, $pos);
-                        $homePath            = SnapIO::trailingslashit($homePath);
+                        $homePath            = self::getSubfolderHomePath($scriptFilename, ABSPATH, $isWpCli, $wp_path_rel_to_home);
                     } else {
                         $homePath = ABSPATH;
                     }
@@ -425,6 +422,30 @@ class SnapWP
         }
 
         return $real ? $realHomePath : $homePath;
+    }
+
+    /**
+     * Return the home path of a site with WordPress in a subfolder of the home, by cutting the running
+     * script path, or ABSPATH under WP-CLI, where the WordPress folder relative to the home URL starts
+     *
+     * @param string $scriptFilename running script
+     * @param string $absPath        WordPress core folder
+     * @param bool   $isWpCli        true when running under WP-CLI, whose script is not a file of the site
+     * @param string $wpRelToHome    WordPress folder relative to the home URL, such as /wp
+     *
+     * @return string the home path with trailing slash, or $absPath if the WordPress folder is not in the path
+     */
+    public static function getSubfolderHomePath(string $scriptFilename, string $absPath, bool $isWpCli, string $wpRelToHome): string
+    {
+        $wpPath = ($isWpCli ? $absPath : $scriptFilename);
+        $pos    = strripos(
+            str_replace('\\', '/', $wpPath),
+            SnapIO::trailingslashit($wpRelToHome)
+        );
+        if ($pos === false) {
+            return $absPath;
+        }
+        return SnapIO::trailingslashit(substr($wpPath, 0, $pos));
     }
 
     /**

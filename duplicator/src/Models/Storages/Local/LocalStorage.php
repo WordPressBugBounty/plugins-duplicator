@@ -151,6 +151,16 @@ class LocalStorage extends AbstractStorageEntity
     }
 
     /**
+     * Return the machine name of the storage type
+     *
+     * @return string
+     */
+    public static function getStypeSlug(): string
+    {
+        return 'local';
+    }
+
+    /**
      * Returns the storage type icon URL
      *
      * @return string Returns the storage icon URL

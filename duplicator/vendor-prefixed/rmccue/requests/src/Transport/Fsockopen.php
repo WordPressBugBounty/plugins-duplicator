@@ -16,6 +16,7 @@ use VendorDuplicator\WpOrg\Requests\Ssl;
 use VendorDuplicator\WpOrg\Requests\Transport;
 use VendorDuplicator\WpOrg\Requests\Utility\CaseInsensitiveDictionary;
 use VendorDuplicator\WpOrg\Requests\Utility\InputValidator;
+use VendorDuplicator\WpOrg\Requests\Utility\Trim;
 /**
  * fsockopen HTTP transport
  *
@@ -129,9 +130,11 @@ final class Fsockopen implements Transport
             // Ref: https://wiki.php.net/rfc/deprecate_functions_with_overloaded_signatures#stream_context_set_option
             if (function_exists('stream_context_set_options')) {
                 // PHP 8.3+.
+                // phpcs:ignore PHPCompatibility.FunctionUse.NewFunctions.stream_context_set_optionsFound
                 stream_context_set_options($context, ['ssl' => $context_options]);
             } else {
                 // PHP < 8.3.
+                // phpcs:ignore PHPCompatibility.FunctionUse.OptionalToRequiredFunctionParameters
                 stream_context_set_option($context, ['ssl' => $context_options]);
             }
         } else {
@@ -153,7 +156,7 @@ final class Fsockopen implements Transport
         if (!$socket) {
             if ($errno === 0) {
                 // Connection issue
-                throw new Exception(rtrim($this->connect_error), 'fsockopen.connect_error');
+                throw new Exception(rtrim($this->connect_error, Trim::WHITESPACE_CHARS), 'fsockopen.connect_error');
             }
             throw new Exception($errstr, 'fsockopenerror', null, $errno);
         }
@@ -408,7 +411,7 @@ final class Fsockopen implements Transport
         // If we don't have SSL options, then we couldn't make the connection at
         // all
         if (empty($meta) || empty($meta['ssl']) || empty($meta['ssl']['peer_certificate'])) {
-            throw new Exception(rtrim($this->connect_error), 'ssl.connect_error');
+            throw new Exception(rtrim($this->connect_error, Trim::WHITESPACE_CHARS), 'ssl.connect_error');
         }
         $cert = openssl_x509_parse($meta['ssl']['peer_certificate']);
         return Ssl::verify_certificate($host, $cert);

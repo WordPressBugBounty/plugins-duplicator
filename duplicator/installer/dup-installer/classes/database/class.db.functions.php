@@ -36,6 +36,8 @@ class DUPX_DB_Functions
     private $charsetData;
     /** @var ?array<string,string> default charset in dwtabase connection */
     private $defaultCharset;
+    /** @var array<string,?string> Names this server gives to the charsets and collations asked for, null when unsupported */
+    private $serverNames = [];
     /** @var int */
     private $rename_tbl_log = 0;
 
@@ -190,6 +192,7 @@ class DUPX_DB_Functions
             $this->dataConnection = null;
             $this->charsetData    = null;
             $this->defaultCharset = null;
+            $this->serverNames    = [];
         }
     }
 
@@ -290,7 +293,7 @@ class DUPX_DB_Functions
     /**
      * Get charset and collation data
      *
-     * @return array<string,array{defCollation:bool,collations:string[]}>
+     * @return array<string,array{defCollation:false|string,collations:string[]}>
      */
     public function getCharsetAndCollationData(): array
     {
@@ -330,12 +333,42 @@ class DUPX_DB_Functions
             $result->free();
             $this->addFullCollationNames();
 
+            $defaults = [];
+            foreach (DUPX_DB::queryToArray($this->dbh, "SHOW CHARACTER SET") as $charsetRow) {
+                $defaults[(string) $charsetRow[0]] = (string) $charsetRow[2];
+            }
+            $this->charsetData = self::setDefaultCollations($this->charsetData, $defaults);
+
             ksort($this->charsetData);
             foreach (array_keys($this->charsetData) as $charset) {
                 sort($this->charsetData[$charset]['collations']);
             }
         }
         return $this->charsetData;
+    }
+
+    /**
+     * Set the default collation of each charset to the one the server's charset list gives: the SHOW COLLATION
+     * flag is missing when the server maps the charset to another collation, such as a MariaDB UCA 14.0 one.
+     * A default missing from the charset's collations is added to them, since the server reports it as supported
+     *
+     * @param array<string,array{defCollation:false|string,collations:string[]}> $charsetData charset and collation data
+     * @param array<string,string>                                               $defaults    default collation by charset
+     *
+     * @return array<string,array{defCollation:false|string,collations:string[]}>
+     */
+    public static function setDefaultCollations(array $charsetData, array $defaults): array
+    {
+        foreach ($defaults as $charset => $collation) {
+            if (!isset($charsetData[$charset]) || strlen($collation) === 0) {
+                continue;
+            }
+            $charsetData[$charset]['defCollation'] = $collation;
+            if (!in_array($collation, $charsetData[$charset]['collations'], true)) {
+                $charsetData[$charset]['collations'][] = $collation;
+            }
+        }
+        return $charsetData;
     }
 
     /**
@@ -392,32 +425,110 @@ class DUPX_DB_Functions
     }
 
     /**
-     * Get real charset by param
+     * The name this server gives to a charset: the charset itself when the server lists it, the charset an alias stands
+     * for, as utf8 stands for utf8mb3 or utf8mb4 depending on the server, or null when the server does not support it.
+     * The server resolves the name, so every alias it accepts is recognized.
+     *
+     * @param string $charset Charset name
+     *
+     * @return ?string
+     */
+    public function getServerCharsetName(string $charset): ?string
+    {
+        $data = $this->getCharsetAndCollationData();
+        if (isset($data[$charset])) {
+            return $charset;
+        }
+        $name = $this->askServerName("SELECT CHARSET(CONVERT('' USING %s))", $charset);
+        return ($name !== null && isset($data[$name])) ? $name : null;
+    }
+
+    /**
+     * The name this server gives to a collation: the collation itself when the server lists it, the collation an alias
+     * stands for, as utf8_general_ci stands for utf8mb3_general_ci, or null when the server does not support it.
+     *
+     * @param string $collation Collation name
+     * @param string $charset   Charset of the collation, empty to take it from the start of the collation name
+     *
+     * @return ?string
+     */
+    public function getServerCollationName(string $collation, string $charset = ''): ?string
+    {
+        $collations = $this->getCollationsList();
+        if (in_array($collation, $collations, true)) {
+            return $collation;
+        }
+        if ($charset === '') {
+            $charset = explode('_', $collation)[0];
+        }
+        $name = $this->askServerName("SELECT COLLATION(CONVERT('' USING %s) COLLATE %s)", $charset, $collation);
+        return ($name !== null && in_array($name, $collations, true)) ? $name : null;
+    }
+
+    /**
+     * Ask the server the name it gives to charsets or collations, once per request
+     *
+     * @param string $sqlFormat Query, with a %s for each name
+     * @param string ...$names  Charset or collation names
+     *
+     * @return ?string The name, null when the server does not know it
+     */
+    private function askServerName(string $sqlFormat, string ...$names): ?string
+    {
+        $key = $sqlFormat . '|' . implode('|', $names);
+        if (array_key_exists($key, $this->serverNames)) {
+            return $this->serverNames[$key];
+        }
+        $this->serverNames[$key] = null;
+        foreach ($names as $name) {
+            // Names are written in the query: only identifiers are asked
+            if (preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
+                return null;
+            }
+        }
+        $result = DUPX_DB::mysqli_query($this->dbConnection(), vsprintf($sqlFormat, $names), Log::LV_DEBUG);
+        if ($result instanceof mysqli_result) {
+            $row = $result->fetch_row();
+            $result->free();
+            if (is_array($row) && is_string($row[0]) && $row[0] !== '') {
+                $this->serverNames[$key] = $row[0];
+            }
+        }
+        return $this->serverNames[$key];
+    }
+
+    /**
+     * Get real charset by param: the charset of the source site when the server supports it, also under another name
      *
      * @return string
      */
     public function getRealCharsetByParam()
     {
-        $this->getCharsetAndCollationData();
         //$sourceCharset = DUPX_ArchiveConfig::getInstance()->getWpConfigDefineValue('DB_CHARSET', '');
         $sourceCharset = PrmMng::getInstance()->getValue(PrmMng::PARAM_DB_CHARSET);
-        return (array_key_exists($sourceCharset, $this->charsetData) ? $sourceCharset : $this->getDefaultCharset());
+        return ($this->getServerCharsetName($sourceCharset) !== null ? $sourceCharset : $this->getDefaultCharset());
     }
 
     /**
-     * Get real collate by param
+     * Get real collate by param: the collation of the source site when the server supports it for the charset used,
+     * also under another name
      *
      * @return string
      */
     public function getRealCollateByParam()
     {
         $this->getCharsetAndCollationData();
-        $charset = $this->getRealCharsetByParam();
+        $charset       = $this->getRealCharsetByParam();
+        $serverCharset = $this->getServerCharsetName($charset) ?? $charset;
         //$sourceCollate = DUPX_ArchiveConfig::getInstance()->getWpConfigDefineValue('DB_COLLATE', '');
         $sourceCollate = PrmMng::getInstance()->getValue(PrmMng::PARAM_DB_COLLATE);
-        return (strlen($sourceCollate) == 0 || !in_array($sourceCollate, $this->charsetData[$charset]['collations'])) ?
-            $this->getDefaultCollateOfCharset($charset) :
-            $sourceCollate;
+        if (strlen($sourceCollate) > 0) {
+            $serverCollate = $this->getServerCollationName($sourceCollate, $charset);
+            if ($serverCollate !== null && in_array($serverCollate, $this->charsetData[$serverCharset]['collations'], true)) {
+                return $sourceCollate;
+            }
+        }
+        return $this->getDefaultCollateOfCharset($serverCharset);
     }
 
     /**

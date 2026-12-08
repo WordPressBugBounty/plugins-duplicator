@@ -41,9 +41,14 @@ class DUPX_Validation_test_db_supported_default_charset extends DUPX_Validation_
             $this->sourceCollate = $archiveConfig->getWpConfigDefineValue('DB_COLLATE', '');
             $data                = $dbFuncs->getCharsetAndCollationData();
 
-            if (!array_key_exists($this->sourceCharset, $data)) {
+            // The server resolves the names, so a charset or a collation it supports under another name is supported
+            $serverCharset = $dbFuncs->getServerCharsetName($this->sourceCharset);
+            if ($serverCharset === null) {
                 $this->charsetOk = false;
-            } elseif (strlen($this->sourceCollate) > 0 && !in_array($this->sourceCollate, $data[$this->sourceCharset]['collations'])) {
+            } elseif (
+                strlen($this->sourceCollate) > 0 &&
+                !in_array($dbFuncs->getServerCollationName($this->sourceCollate, $this->sourceCharset), $data[$serverCharset]['collations'], true)
+            ) {
                 $this->collateOk = false;
             }
 

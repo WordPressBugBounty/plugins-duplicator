@@ -102,7 +102,7 @@ final class TelemetryOperations
     }
 
     /**
-     * Persist closure before dispatch, preserving at-most-once transport semantics.
+     * Persist closure before dispatch, preserving at-most-once transport semantics, and record and announce the copies the operation left.
      *
      * @param AbstractPackage $package Package whose operation ended
      * @param ?Throwable      $failure Failure that interrupted the active transfer
@@ -118,6 +118,12 @@ final class TelemetryOperations
 
         $events = [];
         $index  = 0;
+        // 0 when the date of the Backup is not known: strtotime() reads an empty date as now and fails on one it cannot read
+        $created = $package->getCreated() === '' ? 0 : max(0, (int) strtotime($package->getCreated() . ' UTC'));
+        $copies  = [
+            'local'  => [],
+            'remote' => [],
+        ];
         foreach ($package->upload_infos as $info) {
             if ($info->getTelemetryOperationId() !== $operation['id']) {
                 continue;
@@ -130,17 +136,28 @@ final class TelemetryOperations
                 ) {
                     continue;
                 }
-                $events[] = TelemetryEvents::buildLocalStorageEvent($info, ++$index);
+                $events[]          = TelemetryEvents::buildLocalStorageEvent($info, ++$index, $created);
+                $copies['local'][] = $info->getStorageId();
                 continue;
             }
             if (!$info->hasStarted()) {
                 continue;
             }
-            $events[] = TelemetryEvents::buildStorageTransferEvent($info, ++$index, $failure);
+            $events[] = TelemetryEvents::buildStorageTransferEvent($info, ++$index, $created, $failure);
+            if (
+                $info->hasCompleted(true) &&
+                !$info->isDownloadFromRemote() &&
+                ($info->isLocal() || $info->isRemote()) &&
+                !$info->getStorage()->isHidden()
+            ) {
+                // A storage that no longer exists or is hidden is on neither side
+                $copies[$info->isLocal() ? 'local' : 'remote'][] = $info->getStorageId();
+            }
         }
         if (!empty($operation['build'])) {
             $build                              = TelemetryEvents::finalizeBackupEvent($operation['build'], $package);
             $build['fields']['storage_records'] = count($events);
+            $build['fields']['transfer_summary'] = TelemetryEvents::transferSummary($events);
             array_unshift($events, $build);
         }
 
@@ -148,6 +165,20 @@ final class TelemetryOperations
         $package->setTelemetryOperation($operation);
         if (!$package->update(false)) {
             return;
+        }
+        try {
+            TelemetryEntity::getInstance()->addBackupCopies($copies['local'], $copies['remote'], $created);
+            /**
+             * An operation on a Backup, a build or a transfer requested later, ended.
+             *
+             * @param AbstractPackage $package          The Backup
+             * @param int[]           $localStorageIds  Storages on the site server that got a copy in this operation
+             * @param int[]           $remoteStorageIds Remote storages that got a copy in this operation
+             */
+            do_action('duplicator_telemetry_backup_copies', $package, $copies['local'], $copies['remote']);
+        } catch (Throwable $e) {
+            // The closure is already persisted: a failure here must not cancel the dispatch
+            DupLog::traceException($e, 'Telemetry Backup copies not recorded.');
         }
         foreach (array_chunk($events, TelemetryEvents::EVENT_CAP) as $part => $chunk) {
             TelemetryEvents::sendBatch($chunk, $operation['type'], $operation['id'], $part);

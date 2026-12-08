@@ -307,4 +307,62 @@ class SnapURL
 
         return implode('.', array_slice($labels, -$length));
     }
+
+    /**
+     * Best-effort check that a site URL belongs to a local or development install.
+     * It flags only hosts not reachable from the public internet: non-public addresses, single-label hosts,
+     * reserved and private-network suffixes and development-tool domains, so production sites are almost never flagged.
+     *
+     * Intentionally not flagged, as too noisy: the public `.dev` TLD, non-standard ports, tunnels
+     * and wildcard DNS services that can name a public address.
+     *
+     * @param string $url URL of the site, with its scheme
+     *
+     * @return bool True when the site looks like a local/dev install
+     */
+    public static function isLocal(string $url): bool
+    {
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        if ($host === '') {
+            return false;
+        }
+        $host = strtolower(rtrim($host, '.'));
+
+        // An IPv6 host keeps its brackets
+        $address = trim($host, '[]');
+        if (filter_var($address, FILTER_VALIDATE_IP) !== false) {
+            return filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        }
+
+        if (strpos($host, '.') === false) {
+            return true; // single-label host, no TLD
+        }
+
+        $localSuffixes = [
+            // Reserved and conventional development TLDs
+            'local',
+            'loc',
+            'localhost',
+            'test',
+            'example',
+            'invalid',
+            // Private networks
+            'lan',
+            'internal',
+            'localdomain',
+            'home.arpa',
+            // Development tools, always resolved to the machine
+            'ddev.site',
+            'lndo.site',
+            'localtest.me',
+            'lvh.me',
+        ];
+        foreach ($localSuffixes as $suffix) {
+            if ($host === $suffix || substr($host, -strlen($suffix) - 1) === '.' . $suffix) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

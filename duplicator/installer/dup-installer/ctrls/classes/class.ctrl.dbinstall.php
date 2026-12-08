@@ -18,9 +18,9 @@ use Duplicator\Installer\Core\InstState;
 use Duplicator\Installer\Utils\Log\Log;
 use Duplicator\Installer\Core\Params\PrmMng;
 use Duplicator\Installer\Utils\InstDescMng;
+use Duplicator\Installer\Utils\ProtectedFiles;
 use VendorDuplicator\Amk\JsonSerialize\AbstractJsonSerializable;
 use VendorDuplicator\Amk\JsonSerialize\JsonSerialize;
-use Duplicator\Libs\Snap\SnapIO;
 use Duplicator\Libs\Snap\SnapJson;
 use Duplicator\Libs\Snap\SnapDB;
 use Duplicator\Libs\Snap\SnapUtil;
@@ -460,6 +460,7 @@ class DUPX_DBInstall extends AbstractJsonSerializable
     }
 
     /**
+     * Path of the data file of the database install, a protected file because it holds the database and cPanel passwords
      *
      * @return string
      */
@@ -498,7 +499,7 @@ class DUPX_DBInstall extends AbstractJsonSerializable
             return false;
         }
 
-        if (file_put_contents(self::dbinstallDataFilePath(), $json) === false) {
+        if (!ProtectedFiles::write(self::dbinstallDataFilePath(), $json)) {
             throw new Exception('Can\'t save dbinstall data file');
         }
 
@@ -524,7 +525,7 @@ class DUPX_DBInstall extends AbstractJsonSerializable
      */
     protected function loadData()
     {
-        if (($json = SnapIO::safeFileGetContents(self::dbinstallDataFilePath())) === false) {
+        if (($json = ProtectedFiles::read(self::dbinstallDataFilePath())) === false) {
             return false;
         }
 

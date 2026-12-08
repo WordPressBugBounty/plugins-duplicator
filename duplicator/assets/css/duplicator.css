@@ -1,6 +1,6 @@
-/*!**********************************************************************************************************************************************************************************************************************************************!*\
-  !*** css ./node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[1].use[1]!./node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[1].use[2]!./node_modules/sass-loader/dist/cjs.js??ruleSet[1].rules[1].use[3]!./assets/sass/main.scss ***!
-  \**********************************************************************************************************************************************************************************************************************************************/
+/*!****************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/css-loader/dist/cjs.js??ruleSet[1].rules[1].use[1]!./node_modules/postcss-loader/dist/cjs.js??ruleSet[1].rules[1].use[2]!./node_modules/sass-loader/dist/cjs/index.js??ruleSet[1].rules[1].use[3]!./assets/sass/main.scss ***!
+  \****************************************************************************************************************************************************************************************************************************************************/
 @charset "UTF-8";
 /*!
 DUPLICATOR GLOBAL STYLE - Snap Creek LLC 2015-2024
@@ -11,41 +11,6 @@ DUPLICATOR GLOBAL STYLE - Snap Creek LLC 2015-2024
  * https://get.foundation
  * Licensed under MIT Open Source
  */
-/*! formstone v1.4.17 [upload.css] 2020-10-06 | GPL-3.0 License | formstone.it */
-.fs-upload {
-  position: relative;
-  overflow: hidden;
-}
-
-.fs-upload, .fs-upload *, .fs-upload :after, .fs-upload :before, .fs-upload:after, .fs-upload:before {
-  box-sizing: border-box;
-  transition: none;
-  -webkit-user-select: none !important;
-  -moz-user-select: none !important;
-  -ms-user-select: none !important;
-  user-select: none !important;
-}
-
-.fs-upload-input {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: -1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.fs-upload-target {
-  cursor: pointer;
-}
-
-.fs-upload-disabled .fs-upload-target, .no-touch .fs-upload-disabled:hover .fs-upload-target {
-  cursor: default;
-  cursor: not-allowed;
-}
-
 .dup-styles.dup-header {
   display: flex;
   justify-content: space-between;
@@ -5968,6 +5933,18 @@ p + .dup-styles .stat {
 }
 .dup-styles .dup-pseudo-checkbox.disabled.checked::after {
   border-color: silver;
+}
+.dup-styles .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+  bottom: 0;
+  line-height: inherit;
+}
+.dup-styles .select2-container .select2-selection--multiple .select2-selection__rendered {
+  margin: 0;
+}
+.dup-styles .select2-container .select2-search--inline .select2-search__field {
+  display: inline-block;
+  min-height: 0;
+  margin-bottom: 0;
 }
 .dup-styles .select2 input:focus,
 .dup-styles .select2 textarea:focus {

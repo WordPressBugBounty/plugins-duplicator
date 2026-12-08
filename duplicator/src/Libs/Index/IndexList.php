@@ -241,7 +241,7 @@ class IndexList
     /**
      * Generator method to iterate over the contents of the index list.
      *
-     * @param resource       $handle  Optional handle to iterate over. Default is the internal handle
+     * @param resource       $handle  Handle to iterate over
      * @param BinaryFormat[] $formats The formats of the data
      * @param int            $seek    Seek to a specific line before iterating
      * @param int            $start   The start position for the list. Default is 0
@@ -276,33 +276,61 @@ class IndexList
      * Reads an item line from the handle. It is expected that the pointer is at the start of an item line,
      * otherwise an exception will be thrown.
      *
+     * A read that fails or returns fewer bytes than the line needs is a read error, with the system reason,
+     * not an invalid item: only an empty read at the end of the file ends the list.
+     *
      * @param resource $handle The handle to read from
      *
      * @return string|false The binary string or false if EOF
      */
     protected static function readLine($handle)
     {
-        if (
-            ($lengtBinary = fread($handle, self::PREFIX_FORMAT_LENGTH)) === false ||
-            feof($handle)
-        ) {
-            return false;
-        }
+        return SnapIO::callWithPhpErrorCapture(static function () use ($handle) {
+            $lengthBinary = fread($handle, self::PREFIX_FORMAT_LENGTH);
+            if ($lengthBinary === '' && feof($handle)) {
+                return false;
+            }
+            self::checkRead($lengthBinary, self::PREFIX_FORMAT_LENGTH);
 
-        if (($unpacked = unpack(self::PREFIX_FORMAT, $lengtBinary)) === false) {
-            throw new Exception("Couldn't unpack index list item.");
-        }
+            if (($unpacked = unpack(self::PREFIX_FORMAT, $lengthBinary)) === false) {
+                throw new Exception("Couldn't unpack index list item.");
+            }
 
-        $length = $unpacked[1];
-        if (($result = fread($handle, $length)) === false) {
-            throw new Exception("Couldn't read index list item.");
-        }
+            $length = $unpacked[1];
+            if ($length === 0) {
+                throw new Exception("Not an index item. Invalid item length 0.");
+            }
 
-        if (fread($handle, strlen(self::END_OF_LINE)) !== self::END_OF_LINE) {
-            throw new Exception("Not an index item. End of line not found.");
-        }
+            $result = fread($handle, $length);
+            self::checkRead($result, $length);
 
-        return $result;
+            $endOfLine = fread($handle, strlen(self::END_OF_LINE));
+            self::checkRead($endOfLine, strlen(self::END_OF_LINE));
+            if ($endOfLine !== self::END_OF_LINE) {
+                throw new Exception("Not an index item. End of line not found.");
+            }
+
+            return $result;
+        });
+    }
+
+    /**
+     * Throws the read error, with the reason of the last PHP error, when a read failed or came back short.
+     * Call it right after the read, inside SnapIO::callWithPhpErrorCapture().
+     *
+     * @param string|false $read     The result of fread
+     * @param int          $expected The number of bytes asked
+     *
+     * @return void
+     */
+    private static function checkRead($read, int $expected): void
+    {
+        $readLength = ($read === false ? 0 : strlen($read));
+        if ($readLength !== $expected) {
+            throw SnapException::fromLastError(
+                "Couldn't read index list item. Expected $expected bytes but read $readLength bytes"
+            );
+        }
     }
 
     /**

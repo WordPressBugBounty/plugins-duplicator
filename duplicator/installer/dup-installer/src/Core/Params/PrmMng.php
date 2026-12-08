@@ -10,6 +10,7 @@ use Duplicator\Installer\Core\Params\Items\ParamFormPass;
 use Duplicator\Installer\Core\Params\Descriptors\ParamsDescriptors;
 use Duplicator\Installer\Core\Params\Items\ParamItem;
 use Duplicator\Installer\Utils\InstDescMng;
+use Duplicator\Installer\Utils\ProtectedFiles;
 use Duplicator\Libs\Snap\SnapIO;
 use Duplicator\Libs\Snap\SnapJson;
 use Duplicator\Libs\Snap\SnapString;
@@ -226,6 +227,7 @@ class PrmMng
     // OTHER WP CONFIG SETTINGS NOT IN WP CORE
     const PARAM_WP_CONF_WPCACHEHOME        = 'wpc_WPCACHEHOME';
     const PARAM_FINAL_REPORT_DATA          = 'final_report';
+    const PARAM_INSTALL_STATE              = 'install_state';
     const PARAM_AUTO_CLEAN_INSTALLER_FILES = 'auto-delete';
 
     /** @var ?self */
@@ -643,7 +645,7 @@ class PrmMng
             $this->initParamsOverwrite();
             return true;
         } else {
-            if (($json = SnapIO::safeFileGetContents(self::getPersistanceFilePath())) === false) {
+            if (($json = ProtectedFiles::read(self::getPersistanceFilePath())) === false) {
                 return false;
             }
             $this->paramsHtmlInfo[] = '***** LOAD PARAMS FROM PERSISTENCE FILE';
@@ -785,7 +787,7 @@ class PrmMng
     /**
      * update persistance file
      *
-     * @return bool|int // This function returns the number of bytes that were written to the file, or FALSE on failure.
+     * @return bool true on success
      */
     public function save()
     {
@@ -797,8 +799,8 @@ class PrmMng
                 $arrayData[$param->getName()] = $param->toArrayData();
             }
         }
-        $json = SnapJson::jsonEncodePPrint($arrayData);
-        if (($result = file_put_contents(self::getPersistanceFilePath(), $json, LOCK_EX)) === false) {
+        $json = (string) SnapJson::jsonEncodePPrint($arrayData);
+        if (($result = ProtectedFiles::write(self::getPersistanceFilePath(), $json)) === false) {
             Log::info('PRAMS: can\'t save persistence file');
         }
         return $result;

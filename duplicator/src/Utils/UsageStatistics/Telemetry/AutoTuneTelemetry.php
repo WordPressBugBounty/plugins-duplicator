@@ -210,7 +210,7 @@ final class AutoTuneTelemetry
      *
      * @return string Terminal wire subtype
      */
-    private static function statusSubtype(int $status): string
+    public static function statusSubtype(int $status): string
     {
         switch ($status) {
             case AutoTuneSessionEntity::STATUS_COMPLETED:

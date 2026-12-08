@@ -210,9 +210,27 @@ class Uninstall
             return false;
         }
 
-        $content = preg_replace('/^.*define.+[\'"]DUPLICATOR_AUTH_KEY[\'"].*$/m', '', $content);
+        $content = self::removeAuthKeyFromConfig($content);
 
         return (file_put_contents($wpConfigFile, $content) !== false);
+    }
+
+    /**
+     * Remove the declarations of DUPLICATOR_AUTH_KEY from the wp-config.php content:
+     * the line of a define(), only the statement of a const, so the code sharing its line is kept
+     *
+     * @param string $content wp-config.php content
+     *
+     * @return string
+     */
+    private static function removeAuthKeyFromConfig(string $content): string
+    {
+        return (string) preg_replace(
+            '/^.*define.+[\'"]DUPLICATOR_AUTH_KEY[\'"].*$' .
+            '|\bconst\s+DUPLICATOR_AUTH_KEY\s*=\s*(?:\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"|[^\'",;])+?\s*;/m',
+            '',
+            $content
+        );
     }
 
     /**

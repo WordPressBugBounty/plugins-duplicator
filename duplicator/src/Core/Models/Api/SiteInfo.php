@@ -16,7 +16,6 @@ use Duplicator\Libs\Snap\SnapServer;
 use Duplicator\Libs\WpUtils\WpDbUtils;
 use Duplicator\Models\Storages\AbstractStorageEntity;
 use Duplicator\Package\BackupRequestService;
-use Duplicator\Utils\UsageStatistics\Telemetry\TelemetrySnapshot;
 
 /**
  * Versions, server, last Backup and storages; addons add their sections through the info filter.
@@ -50,7 +49,7 @@ final class SiteInfo
         $info = [
             'duplicator'  => [
                 'version' => DUPLICATOR_VERSION,
-                'variant' => TelemetrySnapshot::getVariant(),
+                'variant' => strtolower(DUPLICATOR____TYPE),
             ],
             'wordpress'   => [
                 'version'   => (string) $wp_version,
