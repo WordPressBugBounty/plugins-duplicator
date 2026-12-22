@@ -131,7 +131,8 @@ TestsErrorHandler::setShutdownCallabck(function ($errors): void {
     }
 });
 
-$_SERVER['REQUEST_URI'] = '/';
+// The path of the new site: a multisite finds its network by the request path
+$_SERVER['REQUEST_URI'] = '$_$_REQUEST_URI_$_$';
 if (file_exists($GLOBALS["TEST_SCRIPT"])) {
     require_once($GLOBALS["TEST_SCRIPT"]);
 } else {

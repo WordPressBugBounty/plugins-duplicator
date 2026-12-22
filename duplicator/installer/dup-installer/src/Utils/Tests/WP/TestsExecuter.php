@@ -132,12 +132,29 @@ class TestsExecuter implements TestInterface
             [
                 '$_$_NOTICES_FILE_PATH_$_$',
                 '$_$_DUPX_INIT_$_$',
+                '$_$_REQUEST_URI_$_$',
             ],
             [
                 $GLOBALS["NOTICES_FILE_PATH"],
                 DUPX_INIT,
+                addcslashes(self::requestUri(PrmMng::getInstance()->getValue(PrmMng::PARAM_URL_NEW)), '\'\\'),
             ],
             $result
         );
+    }
+
+    /**
+     * Request path the test script gives WordPress: the path of the new site, so a multisite installed
+     * in a folder finds its network
+     *
+     * @param string $siteUrl URL of the new site
+     *
+     * @return string
+     */
+    public static function requestUri(string $siteUrl): string
+    {
+        $path = (string) parse_url($siteUrl, PHP_URL_PATH);
+
+        return '/' . ltrim(rtrim($path, '/') . '/', '/');
     }
 }

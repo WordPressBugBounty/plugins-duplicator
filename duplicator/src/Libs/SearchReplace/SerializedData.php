@@ -11,6 +11,9 @@ use Duplicator\Libs\Snap\SnapUtil;
  */
 final class SerializedData
 {
+    private const ENUM_CASE_PATTERN = '/E:(\d+):"([^":]+:[^":]+)";/';
+    private const ENUM_STAND_IN     = 'O:8:"stdClass":0:{}';
+
     /**
      * Class constructor
      */
@@ -64,6 +67,8 @@ final class SerializedData
     /**
      * Checks whether the data unserializes, without instantiating any object
      *
+     * PHP refuses the cases of an enum that is not loaded, so they are checked as plain objects.
+     *
      * @param string $data Data to check
      *
      * @return bool
@@ -73,7 +78,11 @@ final class SerializedData
         // The caller error handler must not log the notices of an expected failure
         set_error_handler(fn(): bool => true);
         try {
-            return SnapUtil::safeUnserialize($data);
+            if (SnapUtil::safeUnserialize($data)) {
+                return true;
+            }
+            $withoutEnums = self::replaceEnums($data);
+            return $withoutEnums !== null && SnapUtil::safeUnserialize($withoutEnums);
         } finally {
             restore_error_handler();
         }
@@ -99,23 +108,41 @@ final class SerializedData
     }
 
     /**
+     * Replaces every enum case of the data with an empty object, which other values can reference as well
+     *
+     * @param string $data Serialized data
+     *
+     * @return ?string null when the data holds no enum case or a declared length does not match the data
+     */
+    private static function replaceEnums(string $data): ?string
+    {
+        if (preg_match(self::ENUM_CASE_PATTERN, $data) !== 1) {
+            return null;
+        }
+
+        $offset = 0;
+        return self::walk($data, $offset, static fn(string $text): string => $text, self::ENUM_STAND_IN);
+    }
+
+    /**
      * Walks valid serialized data using the declared lengths: replaces inside each string and rewrites
      * the lengths of strings and of custom serialized object blocks.
      *
      * @param string                  $data    Serialized data
      * @param int                     $offset  Current position, moved past the walked data
      * @param callable(string):string $replace Returns the new content of a string
+     * @param ?string                 $enum    Serialized value written in place of every enum case, null to keep them
      *
      * @return ?string null when a declared length does not match the data
      */
-    private static function walk(string $data, int &$offset, callable $replace): ?string
+    private static function walk(string $data, int &$offset, callable $replace, ?string $enum = null): ?string
     {
         $result  = '';
         $length  = strlen($data);
         $matches = [];
 
         while ($offset < $length) {
-            $skip = strcspn($data, 'sC{}', $offset);
+            $skip = strcspn($data, 'sCE{}', $offset);
             if ($skip > 0) {
                 $result .= substr($data, $offset, $skip);
                 $offset += $skip;
@@ -143,12 +170,21 @@ final class SerializedData
                 }
                 $blockData   = substr($data, $offset, $blockLength);
                 $blockOffset = 0;
-                $block       = self::walk($blockData, $blockOffset, $replace);
+                $block       = self::walk($blockData, $blockOffset, $replace, $enum);
                 $offset     += $blockLength + 1;
                 if ($block === null) {
                     return null;
                 }
                 $result .= 'C:' . $matches[1] . ':"' . $matches[2] . '":' . strlen($block) . ':{' . $block . '}';
+                continue;
+            }
+
+            if ($enum !== null && $char === 'E' && preg_match(self::ENUM_CASE_PATTERN . 'A', $data, $matches, 0, $offset) === 1) {
+                if (strlen($matches[2]) !== (int) $matches[1]) {
+                    return null;
+                }
+                $result .= $enum;
+                $offset += strlen($matches[0]);
                 continue;
             }
 
